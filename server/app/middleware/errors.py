@@ -45,10 +45,16 @@ def _validation_message(error: dict) -> str:
         return f"Поле {field} закоротке: мінімум {ctx.get('min_length')} символів"
     if kind == "string_too_long":
         return f"Поле {field} задовге: максимум {ctx.get('max_length')} символів"
-    if kind in ("greater_than_equal", "greater_than"):
-        return f"Поле {field} замале: мінімум {ctx.get('ge', ctx.get('gt'))}"
+    if kind == "greater_than":
+        return f"Поле {field} має бути більше за {ctx.get('gt')}"
+    if kind == "greater_than_equal":
+        return f"Поле {field} замале: мінімум {ctx.get('ge')}"
     if kind in ("less_than_equal", "less_than"):
         return f"Поле {field} завелике: максимум {ctx.get('le', ctx.get('lt'))}"
+    if kind in ("decimal_parsing", "float_parsing"):
+        return f"Поле {field} має бути числом"
+    if kind == "decimal_max_places":
+        return f"Поле {field}: забагато знаків після коми (максимум {ctx.get('decimal_places')})"
     if kind == "int_parsing":
         return f"Поле {field} має бути цілим числом"
     if kind == "enum":
