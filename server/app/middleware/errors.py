@@ -46,20 +46,29 @@ def _validation_message(error: dict) -> str:
     if kind == "string_too_long":
         return f"Поле {field} задовге: максимум {ctx.get('max_length')} символів"
     if kind == "greater_than":
-        return f"Поле {field} має бути більше за {ctx.get('gt')}"
+        return f"Поле {field} має бути більше за {_number(ctx.get('gt'))}"
     if kind == "greater_than_equal":
-        return f"Поле {field} замале: мінімум {ctx.get('ge')}"
+        return f"Поле {field} замале: мінімум {_number(ctx.get('ge'))}"
     if kind in ("less_than_equal", "less_than"):
-        return f"Поле {field} завелике: максимум {ctx.get('le', ctx.get('lt'))}"
+        return f"Поле {field} завелике: максимум {_number(ctx.get('le', ctx.get('lt')))}"
     if kind in ("decimal_parsing", "float_parsing"):
         return f"Поле {field} має бути числом"
     if kind == "decimal_max_places":
         return f"Поле {field}: забагато знаків після коми (максимум {ctx.get('decimal_places')})"
     if kind == "int_parsing":
         return f"Поле {field} має бути цілим числом"
+    if kind == "uuid_parsing":
+        return f"Неправильний ідентифікатор {field}"
     if kind == "enum":
         return f"Неправильне значення {field}: можливі {ctx.get('expected')}"
     if kind == "value_error":
         # Наші власні перевірки в схемах пишуть текст українською: raise ValueError("...")
         return str(ctx.get("error", "")) or f"Неправильні дані: {field}"
     return f"Неправильні дані: {field}"
+
+
+def _number(value) -> str:
+    """90.0 -> "90", 0.5 -> "0.5"."""
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return str(value)
