@@ -1,4 +1,5 @@
 """Тести BE-5: конвертер і історія (ТЗ 4.2, 5.2)."""
+import time
 from datetime import UTC, datetime
 from decimal import Decimal
 
@@ -134,6 +135,7 @@ def test_converter_requires_login(rates):
 
 def test_history_saves_conversions_newest_first(client, rates):
     convert(client, "CURRENCY", "USD", "CURRENCY", "UAH", 10)
+    time.sleep(0.05)  # годинник Windows у Python 3.12 "крокує" ~15 мс: без паузи обидва записи мають однаковий час
     convert(client, "CRYPTO", "BTC", "CURRENCY", "USD", 2)
 
     history = client.get("/api/converter/history").json()

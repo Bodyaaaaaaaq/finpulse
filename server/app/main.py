@@ -9,7 +9,7 @@ from sqlalchemy import text
 
 from app.dependencies import DbSession
 from app.middleware.errors import register_error_handlers
-from app.routers import auth, converter, crypto, currency, game, metals, news, profile
+from app.routers import auth, converter, crypto, currency, game, metals, news, profile, shop
 
 app = FastAPI(
     title="FinPulse API",
@@ -29,7 +29,7 @@ def health(db: DbSession):
     return {"status": "ok", "database": "ok"}
 
 
-# Роутери. Далі тут з'явиться shop (BE-7)
+# Роутери
 api.include_router(auth.router)
 api.include_router(profile.router)
 api.include_router(currency.router)
@@ -38,5 +38,6 @@ api.include_router(metals.router)
 api.include_router(news.router)
 api.include_router(converter.router)
 api.include_router(game.router)
+api.include_router(shop.router)
 
 app.include_router(api)
