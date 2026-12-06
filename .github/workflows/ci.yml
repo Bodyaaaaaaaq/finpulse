@@ -60,5 +60,7 @@ jobs:
       - name: Apply migrations
         run: alembic upgrade head
 
-      - name: Run tests
-        run: pytest -q
+      - name: Run tests (with coverage)
+        # Звіт покриття: які рядки коду виконуються в тестах (term-missing - номери непокритих рядків).
+        # Поріг 65% не дає покриттю непомітно впасти; підніміть, коли з'являться тести інтеграцій.
+        run: pytest -q --cov=app --cov-report=term-missing --cov-fail-under=65
