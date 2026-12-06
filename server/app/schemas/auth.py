@@ -42,3 +42,4 @@ class UserOut(BaseModel):
     name: str
     points: int
     created_at: datetime = Field(serialization_alias="createdAt")
+    is_admin: bool = Field(default=False, serialization_alias="isAdmin")

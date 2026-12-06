@@ -1,3 +1,5 @@
+
+
 """Перевірка входу для приватних адрес (ТЗ 5.1: без входу - 401).
 
 Використання в роутері:
@@ -30,3 +32,15 @@ def get_current_user(
 
 # Скорочення: параметр типу CurrentUser - це залогінений користувач, інакше 401
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+
+
+def get_admin_user(user: CurrentUser) -> User:
+    """Лише для адміністраторів: без входу 401, звичайний користувач 403."""
+    if not user.is_admin:
+        raise HTTPException(status_code=403, detail="Потрібні права адміністратора")
+    return user
+
+
+AdminUser = Annotated[User, Depends(get_admin_user)]
