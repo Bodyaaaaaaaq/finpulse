@@ -38,3 +38,23 @@ def test_can_exchange_needs_points_and_stock():
     assert mug.can_exchange(100) and mug.can_exchange(150)
     assert not mug.can_exchange(99) and mug.missing_points(99) == 1
     assert not ss.Reward("r2", "Футболка", "", None, 10, 0).can_exchange(1000)
+
+
+# ---------- GD-5 ----------
+
+MY_REWARDS_JSON = [
+    {"id": "ur2", "rewardId": "r2", "title": "Футболка", "imageUrl": None, "costPoints": 300, "status": "ISSUED",
+     "createdAt": "2026-12-01T10:00:00Z"},
+    {"id": "ur1", "rewardId": "r1", "title": "Чашка", "imageUrl": None, "costPoints": 100, "status": "REQUESTED",
+     "createdAt": "2026-11-30T09:00:00+00:00"},
+]
+
+
+def test_fetch_my_rewards_parses_status_and_time():
+    api = FakeApi(MY_REWARDS_JSON)
+    requests = run(ss.fetch_my_rewards(client=api))
+
+    assert api.calls == [("GET", "/shop/my-rewards")]
+    assert [(r.title, r.status_label, r.issued) for r in requests] == [("Футболка", "Видано", True),
+                                                                       ("Чашка", "Очікує видачі", False)]
+    assert requests[0].created_at.isoformat() == "2026-12-01T10:00:00+00:00"
