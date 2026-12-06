@@ -1,4 +1,6 @@
 """Сервіс гри (GD-1): межі видимої області карти і запит предметів."""
+from types import SimpleNamespace
+
 import pytest
 
 from services import game_service as gs
@@ -65,3 +67,71 @@ def test_fetch_items_passes_server_error_through():
     api = FakeApi(error=ApiError("Потрібно увійти в акаунт", 401))
     with pytest.raises(ApiError):
         run(gs.fetch_items(gs.BBox(0, 0, 1, 1), client=api))
+
+
+# ---------- GD-2 ----------
+
+class FakePostApi:
+    def __init__(self, data):
+        self.data, self.calls = data, []
+
+    async def post(self, path, **kw):
+        self.calls.append((path, kw.get("json")))
+        return self.data
+
+
+def test_distance_matches_server_formula():
+    assert gs.distance_m(*LVIV, *LVIV) == 0
+    assert round(gs.distance_m(49.841952, 24.031592, 49.842952, 24.031592)) == 111  # як у тестах сервера
+    assert round(gs.distance_m(50.4501, 30.5234, 49.8397, 24.0297) / 1000) == 468  # Київ - Львів
+
+
+def test_collect_item_sends_player_position():
+    api = FakePostApi({"pointsEarned": 10, "totalPoints": 160})
+    result = run(gs.collect_item("a1", 49.84, 24.02, client=api))
+
+    assert result == gs.CollectResult(points_earned=10, total_points=160)
+    assert api.calls == [("/game/items/a1/collect", {"lat": 49.84, "lng": 24.02})]
+
+
+class FakeGeolocator:
+    """Замість flet_geolocator.Geolocator: дозвіл і позиція задаються в тесті."""
+
+    def __init__(self, permission="whileInUse", position=None, error=None):
+        self.permission, self.position, self.error = permission, position, error
+
+    async def request_permission(self):
+        if self.error:
+            raise self.error
+        return self.permission
+
+    async def get_current_position(self):
+        return self.position
+
+
+def use_geolocator(monkeypatch, fake):
+    import flet_geolocator as fg
+
+    monkeypatch.setattr(fg, "Geolocator", lambda: fake)
+
+
+def test_position_from_geolocator(monkeypatch):
+    from services import location_service
+
+    use_geolocator(monkeypatch, FakeGeolocator(position=SimpleNamespace(latitude=49.84, longitude=24.02)))
+    assert run(location_service.get_player_position()) == (49.84, 24.02)
+
+
+def test_no_location_service_means_demo_mode(monkeypatch):
+    """ПК без служби геолокації: повертається None (демо-режим), а не помилка."""
+    from services import location_service
+
+    use_geolocator(monkeypatch, FakeGeolocator(error=RuntimeError("Location services are disabled")))
+    assert run(location_service.get_player_position()) is None
+
+
+def test_permission_denied_means_demo_mode(monkeypatch):
+    from services import location_service
+
+    use_geolocator(monkeypatch, FakeGeolocator(permission="denied"))
+    assert run(location_service.get_player_position()) is None
