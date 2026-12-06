@@ -1,13 +1,17 @@
-"""Гра «Пошук предметів на карті» (GD-1, сервер — BE-6).
+"""Гра «Пошук предметів на карті» (GD-1, GD-2, сервер — BE-6).
 
 - visible_bbox: яку область показує карта (flet-map повідомляє лише центр і масштаб, тому межі рахуємо самі);
-- fetch_items: активні предмети в цій області (GET /game/items, ТЗ 5.2, 5.4).
+- fetch_items: активні предмети в цій області (GET /game/items, ТЗ 5.2, 5.4);
+- distance_m / COLLECT_RADIUS_M: чи можна зібрати предмет (ТЗ 4.3: не далі 50 м);
+- collect_item: збір предмета (POST /game/items/:id/collect).
 """
 import math
 from dataclasses import dataclass
 
 from services.api_client import ApiClient, api as default_api
 
+COLLECT_RADIUS_M = 50  # ТЗ 4.3; остаточно перевіряє сервер, клієнт лише підказує
+EARTH_RADIUS_M = 6_371_000
 TILE_SIZE = 256        # розмір плитки карти в пікселях (стандарт OpenStreetMap / Web Mercator)
 MAX_LATITUDE = 85.05   # далі до полюсів проєкція Web Mercator не малює
 
@@ -18,6 +22,12 @@ class GameItem:
     latitude: float
     longitude: float
     points: int
+
+
+@dataclass(frozen=True)
+class CollectResult:
+    points_earned: int
+    total_points: int
 
 
 @dataclass(frozen=True)
@@ -73,3 +83,18 @@ def _item(row: dict) -> GameItem:
 async def fetch_items(bbox: BBox, client: ApiClient = default_api) -> list[GameItem]:
     data = await client.get("/game/items", params=bbox.as_params())
     return [_item(row) for row in data]
+
+
+def distance_m(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    """Відстань у метрах за формулою гаверсинуса - та сама формула, що й на сервері (BE-6)."""
+    d_lat = math.radians(lat2 - lat1)
+    d_lng = math.radians(lng2 - lng1)
+    a = (math.sin(d_lat / 2) ** 2
+         + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * math.sin(d_lng / 2) ** 2)
+    return 2 * EARTH_RADIUS_M * math.asin(math.sqrt(a))
+
+
+async def collect_item(item_id: str, lat: float, lng: float,
+                       client: ApiClient = default_api) -> CollectResult:
+    data = await client.post(f"/game/items/{item_id}/collect", json={"lat": lat, "lng": lng})
+    return CollectResult(points_earned=int(data["pointsEarned"]), total_points=int(data["totalPoints"]))
