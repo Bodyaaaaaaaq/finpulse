@@ -1,0 +1,11 @@
+# Курси валют (НБУ) і криптовалют (CoinGecko) - кожні 10 хв (ТЗ 4.1)
+[Unit]
+Description=FinPulse: update currency and crypto rates every 10 minutes
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=10min
+Unit=finpulse-job@update_fast_rates.service
+
+[Install]
+WantedBy=timers.target

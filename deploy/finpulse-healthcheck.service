@@ -1,0 +1,7 @@
+[Unit]
+Description=FinPulse: health check of the backend
+After=finpulse.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/finpulse/deploy/healthcheck.sh
