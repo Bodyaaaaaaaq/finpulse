@@ -28,6 +28,10 @@ class AuthState:
     def points(self) -> int:
         return int((self.user or {}).get("points") or 0)
 
+    @property
+    def is_admin(self) -> bool:
+        return bool((self.user or {}).get("isAdmin"))
+
     def set_session(self, token: str, user: Optional[dict] = None) -> None:
         self.token = token
         self.user = user

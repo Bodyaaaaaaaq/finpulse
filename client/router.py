@@ -6,7 +6,7 @@ import flet as ft
 
 from components.navbar import build_navigation_bar, build_navigation_rail
 from config import WIDE_BREAKPOINT
-from pages import (converter, crypto, currencies, game, home, login, metals, more, my_rewards,
+from pages import (admin, converter, crypto, currencies, game, home, login, metals, more, my_rewards,
                    news, not_found, profile, register, shop)
 from services.api_client import api
 from services.session_service import sign_out
@@ -36,6 +36,7 @@ ROUTES: dict[str, RouteDef] = {r.path: r for r in [
     RouteDef("/shop", shop.build),
     RouteDef("/shop/my-rewards", my_rewards.build),
     RouteDef("/profile", profile.build),
+    RouteDef("/admin", admin.build),  # сторінка сама перевіряє права адміністратора
 ]}
 NOT_FOUND = RouteDef("*", not_found.build)
 
