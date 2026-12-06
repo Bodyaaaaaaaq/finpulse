@@ -5,16 +5,28 @@
 import asyncio
 
 import flet as ft
-
 from components.balance import format_points
 from components.card import Card
-from components.form import (error_text, labeled, link_button, page_column, primary_button, show_error,
-                             text_field)
+from components.form import (
+    error_text,
+    labeled,
+    link_button,
+    page_column,
+    primary_button,
+    show_error,
+    text_field,
+)
 from components.header import Header
 from components.loading_spinner import LoadingSpinner
 from config import GAME_CENTER_LAT, GAME_CENTER_LNG
-from services.admin_service import (fetch_requests, issue_request, parse_item_form, parse_reward_form,
-                                    place_item, save_reward)
+from services.admin_service import (
+    fetch_requests,
+    issue_request,
+    parse_item_form,
+    parse_reward_form,
+    place_item,
+    save_reward,
+)
 from services.api_client import ApiError
 from services.shop_service import fetch_rewards
 from state.auth_state import auth_state

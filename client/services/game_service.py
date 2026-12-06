@@ -8,7 +8,8 @@
 import math
 from dataclasses import dataclass
 
-from services.api_client import ApiClient, api as default_api
+from services.api_client import ApiClient
+from services.api_client import api as default_api
 
 COLLECT_RADIUS_M = 50  # ТЗ 4.3; остаточно перевіряє сервер, клієнт лише підказує
 EARTH_RADIUS_M = 6_371_000

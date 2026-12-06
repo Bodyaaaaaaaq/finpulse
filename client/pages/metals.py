@@ -1,6 +1,7 @@
 """Усі метали — кнопка «Усі» в секції «Метали» на головній."""
-from pages.rates_list import build_list
 from services.rates_service import fetch_metals
+
+from pages.rates_list import build_list
 
 
 def build(ctx):

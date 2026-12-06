@@ -1,8 +1,8 @@
 import flet as ft
+from theme import MUTED
 
 from components.card import Card
 from components.header import Header
-from theme import MUTED
 
 
 def placeholder_page(title: str, task: str) -> ft.Control:

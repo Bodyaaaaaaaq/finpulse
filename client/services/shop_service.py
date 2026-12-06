@@ -1,9 +1,9 @@
 """Магазин (GD-4, GD-5, сервер — BE-7): призи, обмін балів, мої заявки. Усі адреси вимагають входу."""
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Optional
 
-from services.api_client import ApiClient, api as default_api
+from services.api_client import ApiClient
+from services.api_client import api as default_api
 from services.rates_service import parse_time
 
 # Статуси заявки (ТЗ 4.5): REQUESTED - створена, ISSUED - адмін видав приз
@@ -15,7 +15,7 @@ class Reward:
     id: str
     title: str
     description: str
-    image_url: Optional[str]
+    image_url: str | None
     cost_points: int
     stock: int  # 0 = немає в наявності
 
@@ -38,10 +38,10 @@ class UserReward:
     id: str
     reward_id: str
     title: str
-    image_url: Optional[str]
+    image_url: str | None
     cost_points: int
     status: str  # REQUESTED | ISSUED
-    created_at: Optional[datetime]
+    created_at: datetime | None
 
     @property
     def status_label(self) -> str:

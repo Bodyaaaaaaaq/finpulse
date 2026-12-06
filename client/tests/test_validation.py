@@ -1,7 +1,12 @@
 import pytest
-
-from services.validation import (validate_address, validate_email, validate_login, validate_name,
-                                 validate_new_password, validate_register)
+from services.validation import (
+    validate_address,
+    validate_email,
+    validate_login,
+    validate_name,
+    validate_new_password,
+    validate_register,
+)
 
 
 @pytest.mark.parametrize("value", ["a@b.ua", "name@example.com", " user.name+tag@mail.example.org "])

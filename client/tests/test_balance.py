@@ -1,6 +1,5 @@
 import flet as ft
 import pytest
-
 from components.balance import balance_card, format_points, rail_header
 from components.navbar import build_navigation_rail
 from state.auth_state import auth_state

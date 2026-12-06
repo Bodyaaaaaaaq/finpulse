@@ -4,13 +4,12 @@
 в `token` і додає його до кожного запиту (див. services/api_client.py), а між запусками
 програми — у SharedPreferences (state/session_store.py).
 """
-from typing import Optional
 
 
 class AuthState:
     def __init__(self) -> None:
-        self.token: Optional[str] = None
-        self.user: Optional[dict] = None
+        self.token: str | None = None
+        self.user: dict | None = None
 
     @property
     def is_authenticated(self) -> bool:
@@ -32,11 +31,11 @@ class AuthState:
     def is_admin(self) -> bool:
         return bool((self.user or {}).get("isAdmin"))
 
-    def set_session(self, token: str, user: Optional[dict] = None) -> None:
+    def set_session(self, token: str, user: dict | None = None) -> None:
         self.token = token
         self.user = user
 
-    def set_user(self, user: Optional[dict]) -> None:
+    def set_user(self, user: dict | None) -> None:
         """Оновити дані користувача (після /auth/me, збору предмета, обміну балів тощо)."""
         self.user = user
 

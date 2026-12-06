@@ -1,14 +1,13 @@
 """Сторінка «Мої призи» (GD-5): заявки зі статусами, порожній стан, помилки."""
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import flet as ft
-
 from pages import my_rewards
 from services.api_client import ApiError
 from services.shop_service import UserReward
 from tests.helpers import Ctx, find, run, texts
 
-WHEN = datetime(2026, 12, 1, 10, 0, tzinfo=timezone.utc)
+WHEN = datetime(2026, 12, 1, 10, 0, tzinfo=UTC)
 ISSUED = UserReward("ur2", "r2", "Футболка", None, 300, "ISSUED", WHEN)
 WAITING = UserReward("ur1", "r1", "Чашка FinPulse", None, 100, "REQUESTED", WHEN)
 

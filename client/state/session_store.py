@@ -1,5 +1,4 @@
 """Збереження токена між запусками програми (Flet SharedPreferences)."""
-from typing import Optional
 
 TOKEN_KEY = "finpulse.token"
 
@@ -10,7 +9,7 @@ class SessionStore:
     def __init__(self, prefs) -> None:
         self._prefs = prefs
 
-    async def load_token(self) -> Optional[str]:
+    async def load_token(self) -> str | None:
         try:
             value = await self._prefs.get(TOKEN_KEY)
         except Exception:  # сховище недоступне — працюємо без збереження

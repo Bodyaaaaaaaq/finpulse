@@ -1,5 +1,4 @@
 import flet as ft
-
 from config import APP_TITLE
 from router import Router
 from services.session_service import restore_session

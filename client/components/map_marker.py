@@ -1,7 +1,6 @@
 """Мітки на карті гри (GD-1): предмет із кількістю балів і позиція гравця."""
 import flet as ft
 import flet_map as fm
-
 from theme import POSITIVE, PRIMARY
 
 ITEM_SIZE = 44

@@ -4,11 +4,10 @@ from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import pytest  # noqa: E402
-
-from components.navbar import desktop_index, mobile_index  # noqa: E402
-from router import ROUTES, Router, normalize  # noqa: E402
-from state.auth_state import auth_state  # noqa: E402
+import pytest
+from components.navbar import desktop_index, mobile_index
+from router import ROUTES, Router, normalize
+from state.auth_state import auth_state
 
 
 @pytest.fixture(autouse=True)

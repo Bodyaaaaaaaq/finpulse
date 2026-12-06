@@ -1,6 +1,5 @@
 """Що показувати на головній (кнопка «Редагувати», FE-5). Зберігається між запусками в SharedPreferences."""
 import json
-from typing import Optional
 
 HOME_KEY = "finpulse.home"
 # Як у макеті «Головна»: USD, EUR, BTC, ETH, Gold
@@ -13,7 +12,7 @@ class HomeStore:
     def __init__(self, prefs) -> None:
         self._prefs = prefs
 
-    async def load(self) -> Optional[list[str]]:
+    async def load(self) -> list[str] | None:
         try:
             raw = await self._prefs.get(HOME_KEY)
             data = json.loads(raw) if isinstance(raw, str) else None
@@ -33,7 +32,7 @@ class HomeStore:
 class HomeState:
     def __init__(self) -> None:
         self.selected: list[str] = list(DEFAULT_SELECTED)
-        self.store: Optional[HomeStore] = None
+        self.store: HomeStore | None = None
 
     async def load(self, store: HomeStore) -> None:
         self.store = store

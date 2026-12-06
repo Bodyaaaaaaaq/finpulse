@@ -1,6 +1,7 @@
 """Усі курси валют (НБУ) — кнопка «Усі» в секції «Курси обміну» на головній."""
-from pages.rates_list import build_list
 from services.rates_service import fetch_currency
+
+from pages.rates_list import build_list
 
 
 def build(ctx):

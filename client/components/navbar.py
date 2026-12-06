@@ -1,11 +1,10 @@
 """Навігація: NavigationBar (мобільний) та NavigationRail (десктоп)."""
 from dataclasses import dataclass
-from typing import Optional
 
 import flet as ft
+from state.auth_state import auth_state
 
 from components.balance import rail_header
-from state.auth_state import auth_state
 
 
 @dataclass(frozen=True)
@@ -49,7 +48,7 @@ def desktop_items() -> list[NavItem]:
     return DESKTOP_ITEMS + [ADMIN] if auth_state.is_admin else DESKTOP_ITEMS
 
 
-def desktop_index(route: str) -> Optional[int]:
+def desktop_index(route: str) -> int | None:
     for i, item in enumerate(desktop_items()):
         if item.route == route:
             return i

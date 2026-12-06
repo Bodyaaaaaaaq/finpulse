@@ -2,7 +2,6 @@
 import asyncio
 
 import flet as ft
-
 from components.card import Card
 from components.form import link_button, page_column, text_field
 from components.header import Header

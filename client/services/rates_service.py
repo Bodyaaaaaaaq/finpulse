@@ -1,9 +1,10 @@
 """Курси валют, криптовалют і металів (FE-5, сервер — BE-4). Адреси публічні: токен не потрібен."""
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
-from services.api_client import ApiClient, api as default_api
+from services.api_client import ApiClient
+from services.api_client import api as default_api
 
 CURRENCY = "currency"
 CRYPTO = "crypto"
@@ -18,8 +19,8 @@ class RateItem:
     name: str                       # Долар США, Bitcoin, Золото
     value: float
     unit: str                       # "₴" або "$"
-    change: Optional[float] = None  # зміна, %: >0 зростання, <0 падіння, None — невідомо
-    updated_at: Optional[datetime] = None
+    change: float | None = None  # зміна, %: >0 зростання, <0 падіння, None — невідомо
+    updated_at: datetime | None = None
 
     @property
     def key(self) -> str:
@@ -27,7 +28,7 @@ class RateItem:
         return f"{self.kind}:{self.code}"
 
 
-def parse_time(value: Any) -> Optional[datetime]:
+def parse_time(value: Any) -> datetime | None:
     if not isinstance(value, str):
         return None
     try:
@@ -58,7 +59,7 @@ async def fetch_currency(client: ApiClient = default_api) -> list[RateItem]:
     return [_currency(r) for r in await client.get("/currency")]
 
 
-async def fetch_crypto(search: Optional[str] = None, limit: int = 30,
+async def fetch_crypto(search: str | None = None, limit: int = 30,
                        client: ApiClient = default_api) -> list[RateItem]:
     params: dict = {"limit": limit}
     if search and search.strip():
@@ -86,7 +87,7 @@ def format_value(item: RateItem) -> str:
     return f"{_group(item.value, decimals)}{item.unit}"
 
 
-def format_change(change: Optional[float]) -> str:
+def format_change(change: float | None) -> str:
     """'▲ 1,8%' / '▼ 0,6%'; порожній рядок, якщо зміна невідома."""
     if change is None:
         return ""
@@ -94,7 +95,7 @@ def format_change(change: Optional[float]) -> str:
     return f"{arrow} {_group(abs(change), 1)}%"
 
 
-def format_time(moment: Optional[datetime]) -> str:
+def format_time(moment: datetime | None) -> str:
     """Година:хвилина у місцевому часі комп'ютера, де запущено клієнт."""
     if moment is None:
         return ""
@@ -103,6 +104,6 @@ def format_time(moment: Optional[datetime]) -> str:
     return moment.strftime("%H:%M")
 
 
-def latest_update(items: list[RateItem]) -> Optional[datetime]:
+def latest_update(items: list[RateItem]) -> datetime | None:
     times = [i.updated_at for i in items if i.updated_at is not None]
     return max(times) if times else None

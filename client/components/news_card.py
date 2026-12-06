@@ -1,9 +1,9 @@
 """Картка новини (макет Figma «Новини»): мініатюра, заголовок, «Категорія · час»."""
 import flet as ft
-
-from components.card import Card
 from services.news_service import NewsItem, format_age
 from theme import MUTED
+
+from components.card import Card
 
 THUMB = 84
 THUMB_BG = "#ADADAD"  # нейтральний сірий — для невідомої категорії

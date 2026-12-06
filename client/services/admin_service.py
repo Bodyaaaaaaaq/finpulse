@@ -1,9 +1,9 @@
 """Адмін-панель (GD-6, сервер - /api/admin/...): заявки, призи, ручне розміщення предметів гри."""
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Optional
 
-from services.api_client import ApiClient, api as default_api
+from services.api_client import ApiClient
+from services.api_client import api as default_api
 from services.rates_service import parse_time
 from services.shop_service import Reward, _reward
 
@@ -12,7 +12,7 @@ from services.shop_service import Reward, _reward
 class AdminRequest:
     id: str
     status: str
-    created_at: Optional[datetime]
+    created_at: datetime | None
     reward_title: str
     cost_points: int
     user_name: str
@@ -27,7 +27,7 @@ def _request(row: dict) -> AdminRequest:
     )
 
 
-async def fetch_requests(status: Optional[str] = "REQUESTED", client: ApiClient = default_api) -> list[AdminRequest]:
+async def fetch_requests(status: str | None = "REQUESTED", client: ApiClient = default_api) -> list[AdminRequest]:
     params = {"status": status} if status else None
     return [_request(row) for row in await client.get("/admin/user-rewards", params=params)]
 
@@ -36,7 +36,7 @@ async def issue_request(request_id: str, client: ApiClient = default_api) -> Adm
     return _request(await client.patch(f"/admin/user-rewards/{request_id}/issue"))
 
 
-async def save_reward(fields: dict, reward_id: Optional[str] = None, client: ApiClient = default_api) -> Reward:
+async def save_reward(fields: dict, reward_id: str | None = None, client: ApiClient = default_api) -> Reward:
     """Без reward_id - новий приз (POST), з ним - зміна наявного (PATCH)."""
     if reward_id is None:
         return _reward(await client.post("/admin/rewards", json=fields))
@@ -66,7 +66,7 @@ def parse_reward_form(title: str, description: str, cost: str, stock: str, image
             "stock": stock_count, "imageUrl": (image_url or "").strip()}, ""
 
 
-def parse_item_form(lat: str, lng: str, points: str) -> tuple[Optional[tuple[float, float, int]], str]:
+def parse_item_form(lat: str, lng: str, points: str) -> tuple[tuple[float, float, int] | None, str]:
     try:
         latitude = float((lat or "").strip().replace(",", "."))
         longitude = float((lng or "").strip().replace(",", "."))

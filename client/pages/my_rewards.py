@@ -3,7 +3,6 @@
 REQUESTED - «Очікує видачі» (заявку створено), ISSUED - «Видано» (адміністратор позначив видачу).
 """
 import flet as ft
-
 from components.balance import format_points
 from components.card import Card
 from components.form import link_button, page_column

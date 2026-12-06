@@ -1,8 +1,8 @@
 """Тонка обгортка над httpx для запитів до backend. Розширюється в FE-3…FE-9."""
-from typing import Any, Awaitable, Callable, Optional
+from collections.abc import Awaitable, Callable
+from typing import Any
 
 import httpx
-
 from config import API_URL
 from state.auth_state import auth_state
 
@@ -10,7 +10,7 @@ TOKEN_COOKIE = "token"  # назва cookie, яку ставить сервер 
 
 
 class ApiError(Exception):
-    def __init__(self, message: str, status: Optional[int] = None) -> None:
+    def __init__(self, message: str, status: int | None = None) -> None:
         super().__init__(message)
         self.message = message
         self.status = status
@@ -21,10 +21,10 @@ class ApiClient:
         self.base_url = base_url
         self.timeout = timeout
         # Викликається, коли сервер відповів 401 для вже залогіненого (токен прострочений) — router веде на /login.
-        self.on_unauthorized: Optional[Callable[[], Awaitable[None]]] = None
+        self.on_unauthorized: Callable[[], Awaitable[None]] | None = None
 
     async def request(self, method: str, path: str, *, json: Any = None,
-                      params: Optional[dict] = None) -> Any:
+                      params: dict | None = None) -> Any:
         headers = {}
         if auth_state.token:
             # Сервер читає токен із cookie (ТЗ 5.1), а не з Authorization.

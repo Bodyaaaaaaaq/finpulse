@@ -1,6 +1,5 @@
 """Повні списки валют і металів (кнопка «Усі» на головній): рядки, підпис, помилка, порожній список, назад."""
 import flet as ft
-
 from pages import currencies, metals
 from services.api_client import ApiError
 from services.rates_service import RateItem
@@ -43,7 +42,7 @@ def test_back_button_returns_home(monkeypatch):
 
 
 def test_empty_list(monkeypatch):
-    _, page = open_page(currencies, monkeypatch, "fetch_currency", lambda: [])
+    _, page = open_page(currencies, monkeypatch, "fetch_currency", list)
     assert "Немає даних" in texts(page)
 
 

@@ -1,13 +1,19 @@
 """Конвертер: списки «тип + актив», сума, swap, результат, помилки, застарілі відповіді."""
 import asyncio
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import flet as ft
-
 from pages import converter
 from services.api_client import ApiError
-from services.converter_service import CRYPTO, CURRENCY, METAL, AssetOption, ConversionResult, HistoryItem
+from services.converter_service import (
+    CRYPTO,
+    CURRENCY,
+    METAL,
+    AssetOption,
+    ConversionResult,
+    HistoryItem,
+)
 from tests.helpers import Ctx, find, run, texts
 
 USD, EUR = AssetOption("USD", "Долар США"), AssetOption("EUR", "Євро")
@@ -16,7 +22,7 @@ OPTIONS = {
     CRYPTO: [AssetOption("BTC", "Bitcoin"), AssetOption("ETH", "Ethereum")],
     METAL: [AssetOption("GOLD", "Золото"), AssetOption("SILVER", "Срібло")],
 }
-STAMP = datetime(2026, 12, 6, 10, 0, tzinfo=timezone.utc)
+STAMP = datetime(2026, 12, 6, 10, 0, tzinfo=UTC)
 
 
 def hist(n, amount_from=100.0, amount_to=4150.0):

@@ -1,7 +1,6 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
-
 from services import news_service as ns
 from services.api_client import ApiError
 from tests.helpers import run
@@ -31,7 +30,7 @@ def test_fetch_parses_items_and_total():
     assert (item.title, item.source_name, item.source_url, item.image_url) == (
         ROW["title"], "Мінфін", "https://example.com/a", "https://example.com/a.jpg")
     assert item.category_label == "Валюти"
-    assert item.published_at == datetime(2026, 11, 16, 9, 40, tzinfo=timezone.utc)
+    assert item.published_at == datetime(2026, 11, 16, 9, 40, tzinfo=UTC)
     assert api.calls == [("/news", {"limit": 20, "offset": 0})]
 
 
@@ -59,7 +58,7 @@ def test_api_error_propagates():
         run(ns.fetch_news(client=FakeApi(error=ApiError("Не вдалося звʼязатися із сервером"))))
 
 
-NOW = datetime(2026, 11, 23, 12, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 11, 23, 12, 0, tzinfo=UTC)
 
 
 @pytest.mark.parametrize("delta,expected", [

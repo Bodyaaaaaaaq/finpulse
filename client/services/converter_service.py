@@ -6,10 +6,15 @@
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
-from typing import Optional
 
-from services.api_client import ApiClient, api as default_api
-from services.rates_service import fetch_crypto, fetch_currency, fetch_metals, parse_time
+from services.api_client import ApiClient
+from services.api_client import api as default_api
+from services.rates_service import (
+    fetch_crypto,
+    fetch_currency,
+    fetch_metals,
+    parse_time,
+)
 
 CURRENCY = "CURRENCY"
 CRYPTO = "CRYPTO"
@@ -23,7 +28,7 @@ ASSET_TYPES: list[tuple[str, str]] = [
 ]
 
 CRYPTO_LIMIT = 100                      # максимум, який віддає сервер (BE-4)
-MAX_AMOUNT = Decimal("1000000000000")   # ліміт сервера: amount ≤ 1e12
+MAX_AMOUNT = Decimal(1000000000000)   # ліміт сервера: amount ≤ 1e12
 MAX_DECIMALS = 10                       # ліміт сервера: decimal_places=10
 DECIMALS = {CURRENCY: 2, CRYPTO: 8, METAL: 4}   # скільки знаків у результаті (так само округлює сервер)
 
@@ -42,7 +47,7 @@ class AssetOption:
 class ConversionResult:
     amount_to: float
     rate: float                         # скільки одиниць «to» дає 1 одиниця «from»
-    updated_at: Optional[datetime]      # «дані станом на»; None, якщо UAH → UAH
+    updated_at: datetime | None      # «дані станом на»; None, якщо UAH → UAH
 
 
 @dataclass(frozen=True)
@@ -54,7 +59,7 @@ class HistoryItem:
     to_code: str
     amount_from: float
     amount_to: float
-    created_at: Optional[datetime]
+    created_at: datetime | None
 
 
 UAH = AssetOption("UAH", "Українська гривня")
@@ -99,7 +104,7 @@ class AmountError(ValueError):
     """Що не так із сумою (текст для користувача). Порожній текст — поле просто порожнє."""
 
 
-def parse_amount(text: Optional[str]) -> Decimal:
+def parse_amount(text: str | None) -> Decimal:
     """'1 234,5' -> Decimal('1234.5'). Порожньо / не число / ≤ 0 / завелике — AmountError."""
     cleaned = (text or "").replace(" ", "").replace(" ", "").replace(",", ".")
     if not cleaned:
@@ -126,7 +131,7 @@ def _group(number: float, decimals: int, trim: bool) -> str:
     return text.replace(",", " ").replace(".", ",")
 
 
-def unit_label(asset_type: str, option: Optional[AssetOption]) -> str:
+def unit_label(asset_type: str, option: AssetOption | None) -> str:
     """'UAH', 'BTC', 'г (Золото)': що стоїть після числа."""
     if option is None:
         return ""
@@ -138,19 +143,19 @@ def format_amount(value: float, asset_type: str) -> str:
     return _group(value, DECIMALS.get(asset_type, 2), trim=asset_type != CURRENCY)
 
 
-def format_with_unit(value: float, asset_type: str, option: Optional[AssetOption]) -> str:
+def format_with_unit(value: float, asset_type: str, option: AssetOption | None) -> str:
     return f"{format_amount(value, asset_type)} {unit_label(asset_type, option)}".strip()
 
 
-def format_rate(rate: float, from_type: str, from_option: Optional[AssetOption],
-                to_type: str, to_option: Optional[AssetOption]) -> str:
+def format_rate(rate: float, from_type: str, from_option: AssetOption | None,
+                to_type: str, to_option: AssetOption | None) -> str:
     """'1 USD = 41,2345 UAH'. Курс точніший за результат: дрібна монета не округлюється до нуля."""
     decimals = 8 if rate < 0.01 else 2 if rate >= 1000 else 4
     return (f"1 {unit_label(from_type, from_option)} = "
             f"{_group(rate, decimals, trim=True)} {unit_label(to_type, to_option)}").strip()
 
 
-def format_history_line(item: HistoryItem, options: Optional[dict[str, list[AssetOption]]] = None) -> str:
+def format_history_line(item: HistoryItem, options: dict[str, list[AssetOption]] | None = None) -> str:
     """'100 USD → 4 123,45 UAH'; назву металу беремо зі списку, якщо він завантажений, інакше лишається код."""
     def unit(asset_type: str, code: str) -> str:
         found = next((o for o in (options or {}).get(asset_type, []) if o.code == code), None)
@@ -160,7 +165,7 @@ def format_history_line(item: HistoryItem, options: Optional[dict[str, list[Asse
             f"{format_amount(item.amount_to, item.to_type)} {unit(item.to_type, item.to_code)}")
 
 
-def format_history_time(moment: Optional[datetime]) -> str:
+def format_history_time(moment: datetime | None) -> str:
     """'06.12 22:50' у місцевому часі комп'ютера, де запущено клієнт."""
     if moment is None:
         return ""

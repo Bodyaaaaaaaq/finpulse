@@ -1,7 +1,9 @@
 """Керування сесією: відновлення при запуску, оновлення профілю, вихід (FE-2)."""
-from services.api_client import ApiClient, ApiError, api as default_api
 from state.auth_state import auth_state
 from state.session_store import SessionStore
+
+from services.api_client import ApiClient, ApiError
+from services.api_client import api as default_api
 
 
 async def restore_session(store: SessionStore, client: ApiClient = default_api) -> bool:

@@ -1,15 +1,15 @@
 """Новини (FE-6, сервер — BE-4): стрічка з фільтром за категорією, пошуком і пагінацією. Адреса публічна."""
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 
-from services.api_client import ApiClient, api as default_api
+from services.api_client import ApiClient
+from services.api_client import api as default_api
 from services.rates_service import parse_time
 
 PAGE_SIZE = 20
 
 # (значення category для сервера, підпис у фільтрі). None — «Усі».
-CATEGORIES: list[tuple[Optional[str], str]] = [
+CATEGORIES: list[tuple[str | None, str]] = [
     (None, "Усі"),
     ("CURRENCY", "Валюти"),
     ("CRYPTO", "Крипта"),
@@ -26,8 +26,8 @@ class NewsItem:
     category: str                   # CURRENCY | CRYPTO | ECONOMY
     source_name: str
     source_url: str
-    image_url: Optional[str]
-    published_at: Optional[datetime]
+    image_url: str | None
+    published_at: datetime | None
 
     @property
     def category_label(self) -> str:
@@ -49,7 +49,7 @@ def _item(row: dict) -> NewsItem:
     )
 
 
-async def fetch_news(category: Optional[str] = None, search: Optional[str] = None,
+async def fetch_news(category: str | None = None, search: str | None = None,
                      offset: int = 0, limit: int = PAGE_SIZE,
                      client: ApiClient = default_api) -> NewsPage:
     params: dict = {"limit": limit, "offset": offset}
@@ -61,13 +61,13 @@ async def fetch_news(category: Optional[str] = None, search: Optional[str] = Non
     return NewsPage([_item(r) for r in data["items"]], int(data["total"]))
 
 
-def format_age(moment: Optional[datetime], now: Optional[datetime] = None) -> str:
+def format_age(moment: datetime | None, now: datetime | None = None) -> str:
     """'щойно', '5 хв тому', '2 год тому', 'вчора', '3 дн тому', далі — дата '12.11.2026'."""
     if moment is None:
         return ""
-    now = now or datetime.now(timezone.utc)
+    now = now or datetime.now(UTC)
     if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=timezone.utc)
+        moment = moment.replace(tzinfo=UTC)
     seconds = (now - moment).total_seconds()
     if seconds < 60:
         return "щойно"  # зокрема, якщо годинник сервера трохи випереджає клієнт

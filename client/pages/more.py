@@ -1,5 +1,4 @@
 import flet as ft
-
 from components.balance import balance_card
 from components.card import Card
 from components.header import Header

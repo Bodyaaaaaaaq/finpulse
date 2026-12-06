@@ -1,9 +1,9 @@
 """Блок користувача й балансу балів (FE-2)."""
 import flet as ft
-
-from components.card import Card
 from state.auth_state import auth_state
 from theme import MUTED, PRIMARY
+
+from components.card import Card
 
 
 def format_points(points: int) -> str:

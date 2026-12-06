@@ -2,7 +2,6 @@
 import asyncio
 from types import SimpleNamespace
 
-
 from services import session_service
 from services.api_client import ApiError
 from state.auth_state import auth_state

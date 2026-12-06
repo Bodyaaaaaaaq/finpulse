@@ -1,6 +1,7 @@
 """Криптовалюти: список, зміна за 24 год, пошук із затримкою, порожній результат, помилка."""
-import flet as ft
+from datetime import UTC
 
+import flet as ft
 from pages import crypto
 from services.api_client import ApiError
 from services.rates_service import RateItem
@@ -48,8 +49,8 @@ def test_change_color_is_red_for_fall_and_green_for_growth(monkeypatch):
 
 
 def test_update_time_caption(monkeypatch):
-    from datetime import datetime, timezone
-    moment = datetime(2026, 11, 16, 9, 40, tzinfo=timezone.utc)
+    from datetime import datetime
+    moment = datetime(2026, 11, 16, 9, 40, tzinfo=UTC)
     items = [RateItem("crypto", "BTC", "BTC", "Bitcoin", 1.0, "$", 1.0, moment)]
     _, page, _ = open_page(monkeypatch, lambda s: items)
     assert f"Дані станом на {moment.astimezone().strftime('%H:%M')}" in texts(page)

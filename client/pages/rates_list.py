@@ -1,8 +1,7 @@
 """Повний список курсів одного розділу (валюти, метали): відкривається кнопкою «Усі» на головній."""
-from typing import Awaitable, Callable, Optional
+from collections.abc import Awaitable, Callable
 
 import flet as ft
-
 from components.card import Card
 from components.form import link_button, page_column
 from components.header import Header
@@ -14,7 +13,7 @@ from theme import MUTED, NEGATIVE
 
 
 def build_list(ctx, title: str, fetch: Callable[[], Awaitable[list[RateItem]]],
-               caption: Optional[str] = None) -> ft.Control:
+               caption: str | None = None) -> ft.Control:
     state = {"loading": True, "error": "", "items": []}
     body = ft.Column(spacing=12, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
 

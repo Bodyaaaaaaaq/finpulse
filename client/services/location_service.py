@@ -4,12 +4,11 @@
 браузер без HTTPS). Тоді сторінка гри вмикає демо-режим: гравець - у центрі карти.
 """
 import asyncio
-from typing import Optional
 
 LOCATE_TIMEOUT = 10  # секунд: визначення позиції може тривати кілька секунд
 
 
-async def get_player_position() -> Optional[tuple[float, float]]:
+async def get_player_position() -> tuple[float, float] | None:
     try:
         import flet_geolocator as fg
 

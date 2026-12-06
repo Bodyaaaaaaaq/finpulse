@@ -1,5 +1,4 @@
 import flet as ft
-
 from theme import MUTED, PRIMARY
 
 

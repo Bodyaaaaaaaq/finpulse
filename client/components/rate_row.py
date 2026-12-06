@@ -1,9 +1,9 @@
 """Рядки курсів для головної й сторінки криптовалют (макет Figma)."""
 import flet as ft
-
-from components.card import Card
 from services.rates_service import RateItem, format_change, format_value
 from theme import MUTED, NEGATIVE, POSITIVE
+
+from components.card import Card
 
 # Кольори кіл-логотипів із макета; для невідомих кодів береться колір із палітри за кодом.
 LOGO_COLORS = {

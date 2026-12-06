@@ -1,7 +1,6 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
-
 from services import rates_service as rs
 from services.api_client import ApiError
 from tests.helpers import run
@@ -45,7 +44,7 @@ def test_fetch_currency_parses_camel_case():
         ("currency", "USD", "USD", "Долар США", 44.6648, "₴")
     assert usd.change == 0.37 and eur.change is None
     assert usd.key == "currency:USD"
-    assert usd.updated_at == datetime(2026, 11, 16, 9, 40, tzinfo=timezone.utc)
+    assert usd.updated_at == datetime(2026, 11, 16, 9, 40, tzinfo=UTC)
 
 
 def test_fetch_crypto_passes_limit_and_search():
@@ -105,8 +104,8 @@ def test_format_change(change, expected):
 
 
 def test_format_time_and_latest_update():
-    early = datetime(2026, 11, 16, 9, 40, tzinfo=timezone.utc)
-    late = datetime(2026, 11, 16, 9, 41, tzinfo=timezone.utc)
+    early = datetime(2026, 11, 16, 9, 40, tzinfo=UTC)
+    late = datetime(2026, 11, 16, 9, 41, tzinfo=UTC)
     assert rs.format_time(late) == late.astimezone().strftime("%H:%M")
     assert rs.format_time(None) == ""
     items = [rs.RateItem("c", "A", "A", "a", 1, "$", None, early),

@@ -1,13 +1,27 @@
 """Роутінг клієнта: таблиця маршрутів, захист приватних сторінок, 404, адаптивна навігація."""
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable, Optional
 
 import flet as ft
-
 from components.navbar import build_navigation_bar, build_navigation_rail
 from config import WIDE_BREAKPOINT
-from pages import (admin, converter, crypto, currencies, game, home, login, metals, more, my_rewards,
-                   news, not_found, profile, register, shop)
+from pages import (
+    admin,
+    converter,
+    crypto,
+    currencies,
+    game,
+    home,
+    login,
+    metals,
+    more,
+    my_rewards,
+    news,
+    not_found,
+    profile,
+    register,
+    shop,
+)
 from services.api_client import api
 from services.session_service import sign_out
 from state.auth_state import auth_state
@@ -44,7 +58,7 @@ NOT_FOUND = RouteDef("*", not_found.build)
 REDIRECTS: dict[str, str] = {}
 
 
-def normalize(route: Optional[str]) -> str:
+def normalize(route: str | None) -> str:
     """'/news/?a=1#x' -> '/news'; '' -> '/'."""
     path = (route or "/").split("?")[0].split("#")[0]
     if len(path) > 1:
@@ -55,10 +69,10 @@ def normalize(route: Optional[str]) -> str:
 class Router:
     """Також виступає контекстом `ctx` для сторінок: ctx.page, ctx.go(), ctx.login(user), ctx.logout()."""
 
-    def __init__(self, page: ft.Page, store: Optional[SessionStore] = None) -> None:
+    def __init__(self, page: ft.Page, store: SessionStore | None = None) -> None:
         self.page = page
         self.store = store
-        self._wide: Optional[bool] = None
+        self._wide: bool | None = None
 
     def attach(self) -> None:
         """Підписка на 401 від сервера: сесія прострочена -> на сторінку входу."""
@@ -92,7 +106,7 @@ class Router:
         auth_state.clear()
         await self.go("/login")
 
-    def redirect_target(self, route: str) -> Optional[str]:
+    def redirect_target(self, route: str) -> str | None:
         """Куди перекинути замість показу сторінки (або None, якщо показуємо як є)."""
         if route in REDIRECTS:
             return REDIRECTS[route]
@@ -106,7 +120,7 @@ class Router:
         return None
 
     # ---- події Flet ----
-    async def on_route_change(self, e: Optional[ft.RouteChangeEvent] = None) -> None:
+    async def on_route_change(self, e: ft.RouteChangeEvent | None = None) -> None:
         raw = self.page.route
         route = normalize(raw)
         target = self.redirect_target(route)
@@ -115,7 +129,7 @@ class Router:
             return
         self.render(route)
 
-    async def on_resize(self, e: Optional[ft.PageResizeEvent] = None) -> None:
+    async def on_resize(self, e: ft.PageResizeEvent | None = None) -> None:
         if self._wide is not None and self._wide != self.is_wide:
             self.render(normalize(self.page.route))
 

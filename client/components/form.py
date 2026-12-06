@@ -1,6 +1,5 @@
 """Елементи форм у стилі макета Figma: підпис над полем, світле поле, синя кнопка, червона помилка."""
 import flet as ft
-
 from theme import MUTED, NEGATIVE, PRIMARY
 
 FIELD_BG = "#F7F7F7"

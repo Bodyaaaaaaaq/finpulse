@@ -3,7 +3,6 @@ import asyncio
 
 import httpx
 import pytest
-
 from services import api_client
 from services.api_client import ApiClient, ApiError
 from state.auth_state import auth_state

@@ -1,6 +1,5 @@
 """Сторінка магазину (GD-4): сітка призів, неактивна кнопка, підтвердження, обмін, помилки."""
 import flet as ft
-
 from pages import shop
 from services.api_client import ApiError
 from services.shop_service import ExchangeResult, Reward

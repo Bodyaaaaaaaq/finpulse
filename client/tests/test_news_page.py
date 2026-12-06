@@ -1,14 +1,13 @@
 """Новини: стрічка, фільтр за категорією, пошук, «Показати ще», відкриття статті, помилки."""
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import flet as ft
-
 from pages import news
 from services.api_client import ApiError
 from services.news_service import NewsItem, NewsPage
 from tests.helpers import Ctx, find, run, texts
 
-NOW = datetime.now(timezone.utc)
+NOW = datetime.now(UTC)
 
 
 def make(n, category="CURRENCY", title=None, hours=2, image="https://example.com/i.jpg"):

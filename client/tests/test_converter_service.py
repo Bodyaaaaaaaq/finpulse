@@ -1,7 +1,6 @@
 from decimal import Decimal
 
 import pytest
-
 from services import converter_service as cs
 from services.api_client import ApiError
 from services.converter_service import AmountError, AssetOption
@@ -29,7 +28,7 @@ class FakeApi:
 
 def test_convert_sends_camel_case_body_and_parses_result():
     api = FakeApi(post={"amountTo": 4123.45, "rate": 41.2345, "updatedAt": "2026-12-06T10:00:00Z"})
-    result = run(cs.convert("CURRENCY", "USD", "CURRENCY", "UAH", Decimal("100"), client=api))
+    result = run(cs.convert("CURRENCY", "USD", "CURRENCY", "UAH", Decimal(100), client=api))
     assert api.calls == [("POST", "/converter", {"fromType": "CURRENCY", "fromCode": "USD",
                                                  "toType": "CURRENCY", "toCode": "UAH", "amount": "100"})]
     assert (result.amount_to, result.rate) == (4123.45, 41.2345)
@@ -72,7 +71,7 @@ def test_unknown_type_is_rejected():
 
 
 @pytest.mark.parametrize("text,expected", [
-    ("100", Decimal("100")), ("1 234,5", Decimal("1234.5")), ("0.001", Decimal("0.001")),
+    ("100", Decimal(100)), ("1 234,5", Decimal("1234.5")), ("0.001", Decimal("0.001")),
     (" 7,25 ", Decimal("7.25")), ("0,0000000001", Decimal("0.0000000001")),
 ])
 def test_parse_amount_accepts_comma_spaces_and_small_values(text, expected):

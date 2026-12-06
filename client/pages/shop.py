@@ -6,10 +6,15 @@
 from dataclasses import replace
 
 import flet as ft
-
 from components.balance import format_points
 from components.card import Card
-from components.form import error_text, link_button, page_column, primary_button, show_error
+from components.form import (
+    error_text,
+    link_button,
+    page_column,
+    primary_button,
+    show_error,
+)
 from components.header import Header
 from components.loading_spinner import LoadingSpinner
 from services.api_client import ApiError

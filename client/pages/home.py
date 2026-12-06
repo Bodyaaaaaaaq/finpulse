@@ -2,15 +2,22 @@
 import asyncio
 
 import flet as ft
-
 from components.card import Card
 from components.form import link_button, page_column, pill_button
 from components.header import Header
 from components.loading_spinner import LoadingSpinner
 from components.rate_row import edit_row, home_row
 from services.api_client import ApiError
-from services.rates_service import (CRYPTO, CURRENCY, METAL, fetch_crypto, fetch_currency,
-                                    fetch_metals, format_time, latest_update)
+from services.rates_service import (
+    CRYPTO,
+    CURRENCY,
+    METAL,
+    fetch_crypto,
+    fetch_currency,
+    fetch_metals,
+    format_time,
+    latest_update,
+)
 from state.home_state import home_state
 from theme import MUTED, NEGATIVE
 

@@ -1,7 +1,7 @@
 """Запити профілю: зміна пароля й видалення акаунта (FE-4, сервер — BE-3)."""
-from typing import Optional
 
-from services.api_client import ApiClient, ApiError, api as default_api
+from services.api_client import ApiClient, ApiError
+from services.api_client import api as default_api
 from services.validation import validate_delete_password, validate_password_change
 
 
@@ -17,7 +17,7 @@ async def delete_account(password: str, client: ApiClient = default_api) -> dict
 
 
 async def submit_change_password(old_password: str, new_password: str,
-                                 client: ApiClient = default_api) -> Optional[str]:
+                                 client: ApiClient = default_api) -> str | None:
     """Валідація -> запит. Повертає текст помилки або None, якщо пароль змінено."""
     error = validate_password_change(old_password, new_password)
     if error:
@@ -29,7 +29,7 @@ async def submit_change_password(old_password: str, new_password: str,
     return None
 
 
-async def submit_delete_account(ctx, password: str, client: ApiClient = default_api) -> Optional[str]:
+async def submit_delete_account(ctx, password: str, client: ApiClient = default_api) -> str | None:
     """Після успіху сервер уже прибрав cookie: чистимо сесію й ведемо на /login."""
     error = validate_delete_password(password)
     if error:

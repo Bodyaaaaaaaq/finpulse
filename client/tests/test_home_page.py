@@ -1,7 +1,8 @@
 """Головна: секції з курсами, режим «Редагувати», збереження вибору, помилки."""
+from datetime import UTC
+
 import flet as ft
 import pytest
-
 from pages import home
 from services.api_client import ApiError
 from services.rates_service import RateItem
@@ -96,8 +97,8 @@ def test_shows_change_indicator_and_update_time(state, data):
 
 
 def test_update_time_is_shown_when_known(state, monkeypatch, data):
-    from datetime import datetime, timezone
-    moment = datetime(2026, 11, 16, 9, 40, tzinfo=timezone.utc)
+    from datetime import datetime
+    moment = datetime(2026, 11, 16, 9, 40, tzinfo=UTC)
     data["cur"][0] = RateItem("currency", "USD", "USD", "Долар США", 44.6648, "₴", 0.37, moment)
     _, page = open_home()
     assert f"Дані станом на {moment.astimezone().strftime('%H:%M')}" in texts(page)

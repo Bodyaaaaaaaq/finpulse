@@ -1,8 +1,7 @@
 """Адмін-панель (GD-6): доступ, видача заявок, призи (діалог), розміщення предмета, пункт меню."""
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import flet as ft
-
 from components.navbar import ADMIN, desktop_index, desktop_items
 from pages import admin, more
 from services.admin_service import AdminRequest
@@ -11,7 +10,7 @@ from services.shop_service import Reward
 from state.auth_state import auth_state
 from tests.helpers import Ctx, FakePage, find, run, texts
 
-WHEN = datetime(2026, 12, 1, 10, 0, tzinfo=timezone.utc)
+WHEN = datetime(2026, 12, 1, 10, 0, tzinfo=UTC)
 REQUEST = AdminRequest("ur1", "REQUESTED", WHEN, "Чашка FinPulse", 100, "Іван", "ivan@gmail.com")
 MUG = Reward("r1", "Чашка FinPulse", "Біла", None, 100, 3)
 CAP = Reward("r2", "Кепка", "", None, 50, 0)

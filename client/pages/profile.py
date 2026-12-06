@@ -1,10 +1,16 @@
 """Профіль (FE-4): ім'я, email, баланс, зміна пароля, видалення акаунта з підтвердженням паролем."""
 import flet as ft
-
 from components.balance import format_points
 from components.card import Card
-from components.form import (danger_button, error_text, labeled, page_column, primary_button,
-                             show_error, text_field)
+from components.form import (
+    danger_button,
+    error_text,
+    labeled,
+    page_column,
+    primary_button,
+    show_error,
+    text_field,
+)
 from components.header import Header
 from services.profile_service import submit_change_password, submit_delete_account
 from state.auth_state import auth_state

@@ -4,18 +4,28 @@
 і після будь-якої зміни типу чи активу. Відповідь на застарілий запит відкидається.
 """
 import asyncio
-from typing import Optional
 
 import flet as ft
-
 from components.card import Card
 from components.form import FIELD_BG, labeled, link_button, page_column, text_field
 from components.header import Header
 from components.loading_spinner import LoadingSpinner
 from services.api_client import ApiError
-from services.converter_service import (ASSET_TYPES, CURRENCY, AmountError, AssetOption, convert, fetch_history,
-                                        fetch_options, format_history_line, format_history_time,
-                                        format_rate, format_with_unit, parse_amount, unit_label)
+from services.converter_service import (
+    ASSET_TYPES,
+    CURRENCY,
+    AmountError,
+    AssetOption,
+    convert,
+    fetch_history,
+    fetch_options,
+    format_history_line,
+    format_history_time,
+    format_rate,
+    format_with_unit,
+    parse_amount,
+    unit_label,
+)
 from services.rates_service import format_time
 from theme import MUTED, NEGATIVE, PRIMARY
 
@@ -51,7 +61,7 @@ def build(ctx) -> ft.Control:
     body = ft.Column(spacing=12, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
     history_box = ft.Column(spacing=8, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
 
-    def option(asset_type: str, code: str) -> Optional[AssetOption]:
+    def option(asset_type: str, code: str) -> AssetOption | None:
         return next((o for o in state["options"].get(asset_type, []) if o.code == code), None)
 
     def sync() -> None:

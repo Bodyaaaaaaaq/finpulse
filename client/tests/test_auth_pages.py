@@ -3,8 +3,6 @@ import asyncio
 from types import SimpleNamespace
 
 import flet as ft
-
-import config
 from pages import login, register
 from services import auth_service
 
@@ -103,7 +101,6 @@ def test_register_success_navigates_home(monkeypatch):
 
     async def ok(c, *a, **k):
         await c.login({})
-        return None
 
     monkeypatch.setattr(register, "submit_register", ok)
     run(find(page, ft.Button)[0].on_click(None))

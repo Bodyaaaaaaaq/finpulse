@@ -2,7 +2,6 @@
 from types import SimpleNamespace
 
 import pytest
-
 from services import game_service as gs
 from services.api_client import ApiError
 from tests.helpers import run

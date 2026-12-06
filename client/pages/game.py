@@ -12,14 +12,19 @@ import asyncio
 
 import flet as ft
 import flet_map as fm
-
 from components.balance import format_points
 from components.form import link_button, page_column
 from components.header import Header
 from components.map_marker import MapMarker, player_marker
 from config import GAME_CENTER_LAT, GAME_CENTER_LNG, GAME_ZOOM
 from services.api_client import ApiError
-from services.game_service import COLLECT_RADIUS_M, collect_item, distance_m, fetch_items, visible_bbox
+from services.game_service import (
+    COLLECT_RADIUS_M,
+    collect_item,
+    distance_m,
+    fetch_items,
+    visible_bbox,
+)
 from services.location_service import get_player_position
 from state.auth_state import auth_state
 from theme import MUTED, NEGATIVE, POSITIVE, PRIMARY

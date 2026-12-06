@@ -1,7 +1,13 @@
 import flet as ft
-
-from components.form import (auth_layout, error_text, labeled, link_button, primary_button,
-                             show_error, text_field)
+from components.form import (
+    auth_layout,
+    error_text,
+    labeled,
+    link_button,
+    primary_button,
+    show_error,
+    text_field,
+)
 from services.auth_service import submit_login
 from theme import MUTED, PRIMARY
 

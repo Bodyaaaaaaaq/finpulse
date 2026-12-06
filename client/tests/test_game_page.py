@@ -4,7 +4,6 @@ from types import SimpleNamespace
 
 import flet as ft
 import flet_map as fm
-
 from pages import game
 from services.api_client import ApiError
 from services.game_service import CollectResult, GameItem

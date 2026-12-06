@@ -1,7 +1,7 @@
 """Запити входу та реєстрації (FE-3). Сервер видає cookie `token`, яку підхоплює ApiClient."""
-from typing import Optional
 
-from services.api_client import ApiClient, ApiError, api as default_api
+from services.api_client import ApiClient, ApiError
+from services.api_client import api as default_api
 from services.validation import validate_login, validate_register
 
 
@@ -13,7 +13,7 @@ async def login(email: str, password: str, client: ApiClient = default_api) -> d
     return await client.post("/auth/login", json={"email": _email(email), "password": password})
 
 
-async def register(name: str, email: str, password: str, address: Optional[str] = None,
+async def register(name: str, email: str, password: str, address: str | None = None,
                    client: ApiClient = default_api) -> dict:
     payload = {"email": _email(email), "name": name.strip(), "password": password}
     if address:
@@ -21,7 +21,7 @@ async def register(name: str, email: str, password: str, address: Optional[str] 
     return await client.post("/auth/register", json=payload)
 
 
-async def submit_login(ctx, email: str, password: str, client: ApiClient = default_api) -> Optional[str]:
+async def submit_login(ctx, email: str, password: str, client: ApiClient = default_api) -> str | None:
     """Валідація -> запит -> перехід на головну. Повертає текст помилки (для показу над кнопкою) або None."""
     error = validate_login(email, password)
     if error:
@@ -35,7 +35,7 @@ async def submit_login(ctx, email: str, password: str, client: ApiClient = defau
 
 
 async def submit_register(ctx, name: str, email: str, password: str, confirm: str,
-                          address: Optional[str] = None, client: ApiClient = default_api) -> Optional[str]:
+                          address: str | None = None, client: ApiClient = default_api) -> str | None:
     error = validate_register(name, email, password, confirm, address)
     if error:
         return error

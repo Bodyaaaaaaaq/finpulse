@@ -3,7 +3,6 @@ from types import SimpleNamespace
 
 import flet as ft
 import pytest
-
 from router import ROUTES, Router
 from state.auth_state import auth_state
 

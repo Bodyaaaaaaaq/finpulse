@@ -2,7 +2,6 @@
 import asyncio
 
 import flet as ft
-
 from pages import profile
 from state.auth_state import auth_state
 
@@ -106,7 +105,6 @@ def test_save_success_clears_fields_and_shows_message(monkeypatch):
 
     async def ok(old, new, client=None):
         seen["disabled"], seen["args"] = save.disabled, (old, new)
-        return None
 
     monkeypatch.setattr(profile, "submit_change_password", ok)
     run(save.on_click(None))
@@ -174,7 +172,6 @@ def test_delete_success_closes_dialog_and_ends_session(monkeypatch):
 
     async def ok(c, pwd, client=None):
         await c.session_expired()
-        return None
 
     monkeypatch.setattr(profile, "submit_delete_account", ok)
     run(confirm.on_click(None))
