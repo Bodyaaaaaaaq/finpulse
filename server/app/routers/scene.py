@@ -11,7 +11,7 @@ from app.dependencies import DbSession
 from app.middleware.auth import CurrentUser
 from app.models.scene_item import SceneFind, SceneItem
 from app.models.user import User
-from app.schemas.scene import CategoryOut, ClickRequest, ClickResult, FoundItemOut, SceneOut
+from app.schemas.scene import CategoryOut, ClickRequest, ClickResult, FoundItemOut, OverlayOut, SceneOut
 from app.services.scene import CATEGORIES, SCENE_KEY, find_hit
 
 router = APIRouter(prefix="/game/scene", tags=["game"])
@@ -48,6 +48,7 @@ def get_scene(user: CurrentUser, db: DbSession):
         completed=bool(items) and len(found) == len(items),
         categories=categories,
         found=[_item_out(item) for item in found],
+        overlays=[OverlayOut(id=i.id, category=i.category, x=i.x, y=i.y, w=i.w, h=i.h) for i in items if i.overlay],
     )
 
 

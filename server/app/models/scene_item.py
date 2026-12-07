@@ -2,7 +2,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, UniqueConstraint, Uuid, func
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, UniqueConstraint, Uuid, false, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -21,6 +21,8 @@ class SceneItem(Base):
     w: Mapped[float] = mapped_column(Float)
     h: Mapped[float] = mapped_column(Float)
     points: Mapped[int] = mapped_column(Integer)
+    # True - предмет додано вручну (адмін-панель): його немає на готовій картинці, тому клієнт малює значок поверх неї
+    overlay: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 
 
 class SceneFind(Base):

@@ -9,26 +9,35 @@ import flet as ft
 
 from components.balance import format_points
 from components.card import Card
-from components.form import error_text, link_button, page_column, primary_button, show_error
+from components.form import error_text, link_button, page_column, show_error
 from components.header import Header
 from components.loading_spinner import LoadingSpinner
+from components.reward_image import reward_picture
 from services.api_client import ApiError
 from services.shop_service import exchange_reward, fetch_rewards
 from state.auth_state import auth_state
 from theme import MUTED, NEGATIVE, POSITIVE, PRIMARY
 
-IMAGE_HEIGHT = 110
+CARD_WIDTH = 220     # фіксована ширина картки: у вузьких колонках текст кнопки переносився на два рядки
+IMAGE_HEIGHT = 150
+BUTTON_HEIGHT = 44
 
 
 def reward_image(reward) -> ft.Control:
-    tile = ft.Container(
-        ft.Icon(ft.Icons.CARD_GIFTCARD, size=40, color="white"),
-        height=IMAGE_HEIGHT, bgcolor=PRIMARY, border_radius=10, alignment=ft.Alignment.CENTER,
+    return reward_picture(reward.title, reward.image_url, width=CARD_WIDTH - 24, height=IMAGE_HEIGHT)
+
+
+def exchange_button(on_click) -> ft.Button:
+    """Компактна кнопка «Обміняти»: без переносу тексту, по ширині картки."""
+    return ft.Button(
+        content="Обміняти", on_click=on_click, height=BUTTON_HEIGHT,
+        style=ft.ButtonStyle(
+            bgcolor={ft.ControlState.DEFAULT: PRIMARY, ft.ControlState.DISABLED: "#B9D9F7"},
+            color={ft.ControlState.DEFAULT: "white", ft.ControlState.DISABLED: "white"},
+            padding=ft.Padding(left=12, top=0, right=12, bottom=0), shape=ft.StadiumBorder(),
+            text_style=ft.TextStyle(size=15, weight=ft.FontWeight.W_700),
+        ),
     )
-    if not reward.image_url:
-        return tile
-    return ft.Image(src=reward.image_url, height=IMAGE_HEIGHT, fit=ft.BoxFit.COVER, border_radius=10,
-                    error_content=tile)
 
 
 def stock_label(reward) -> ft.Text:
@@ -114,7 +123,7 @@ def build(ctx) -> ft.Control:
         ))
 
     def reward_card(reward) -> ft.Control:
-        button = primary_button("Обміняти", lambda e, r=reward: ctx.page.run_task(on_exchange, r))
+        button = exchange_button(lambda e, r=reward: ctx.page.run_task(on_exchange, r))
         button.disabled = not reward.can_exchange(auth_state.points)
         missing = reward.missing_points(auth_state.points)
         hint = f"Бракує {format_points(missing)} балів" if reward.stock and missing else ""
@@ -123,7 +132,7 @@ def build(ctx) -> ft.Control:
                 [
                     reward_image(reward),
                     ft.Text(reward.title, size=16, weight=ft.FontWeight.W_700, max_lines=2,
-                            overflow=ft.TextOverflow.ELLIPSIS),
+                            overflow=ft.TextOverflow.ELLIPSIS, height=44),
                     ft.Text(f"{format_points(reward.cost_points)} балів", size=15, weight=ft.FontWeight.W_600,
                             color=PRIMARY),
                     stock_label(reward),
@@ -132,7 +141,7 @@ def build(ctx) -> ft.Control:
                 ],
                 spacing=8, horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
             ), padding=12),
-            col={"xs": 6, "md": 4, "xl": 3},
+            width=CARD_WIDTH,
         )
 
     def render() -> None:
@@ -147,7 +156,8 @@ def build(ctx) -> ft.Control:
         elif not state["rewards"]:
             body.controls = [Card(ft.Text("Призів поки немає", color=MUTED))]
         else:
-            body.controls = [ft.ResponsiveRow([reward_card(r) for r in state["rewards"]], spacing=12, run_spacing=12)]
+            body.controls = [ft.Row([reward_card(r) for r in state["rewards"]], wrap=True, spacing=14, run_spacing=14,
+                                    vertical_alignment=ft.CrossAxisAlignment.START)]
 
     render()
     ctx.page.run_task(load)

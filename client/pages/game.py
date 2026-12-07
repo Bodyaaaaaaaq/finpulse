@@ -63,6 +63,12 @@ def build(ctx) -> ft.Control:
         return ft.Container(left=item.x * sw - radius, top=item.y * sh - radius, width=radius * 2, height=radius * 2,
                             border=ft.Border.all(3, POSITIVE), border_radius=radius, data=item.id)
 
+    def icon(overlay) -> ft.Control:
+        """Предмет, доданий адміном, малюється спрайтом категорії поверх сцени (на готовій картинці його немає)."""
+        w, h = overlay.w * sw, overlay.h * sh
+        return ft.Image(src=f"/items/{overlay.category}.png", left=overlay.x * sw - w / 2, top=overlay.y * sh - h / 2,
+                        width=w, height=h, fit=ft.BoxFit.CONTAIN, data=f"overlay:{overlay.id}")
+
     def miss_mark(x: float, y: float) -> ft.Control:
         return ft.Container(
             ft.Icon(ft.Icons.CLOSE, color=NEGATIVE, size=26), left=x * sw - 13, top=y * sh - 13, width=26, height=26,
@@ -87,7 +93,7 @@ def build(ctx) -> ft.Control:
             status_text.value, status_text.color = f"Знайдено: {scene.found_count} з {scene.total_items}", "black"
         message_text.value = state["message"]
         panel_slot.content = ItemPanel(scene.categories)
-        layers.controls = [picture, *[ring(i) for i in scene.found], *[miss_mark(x, y) for x, y in state["misses"]]]
+        layers.controls = [picture, *[icon(o) for o in scene.overlays], *[ring(i) for i in scene.found], *[miss_mark(x, y) for x, y in state["misses"]]]
 
     async def load() -> None:
         state.update(loading=True, error="")

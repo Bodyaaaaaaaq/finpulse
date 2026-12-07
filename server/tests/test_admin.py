@@ -121,6 +121,15 @@ def test_restocked_reward_can_be_exchanged_again(admin, player):
 
 # --- Предмети гри «Знайди предмети» ---
 
+def test_manual_item_is_drawn_for_players_even_before_found(admin, player):
+    item = admin.post("/api/admin/scene/items", json={"category": "coin", "x": 0.4, "y": 0.6}).json()
+
+    scene = player.get("/api/game/scene").json()
+
+    assert scene["found"] == []  # шукати його гравець усе одно має сам
+    assert [(o["id"], o["category"], o["x"], o["y"]) for o in scene["overlays"]] == [(item["id"], "coin", 0.4, 0.6)]
+
+
 def test_place_scene_item_default_points(admin):
     response = admin.post("/api/admin/scene/items", json={"category": "key", "x": 0.25, "y": 0.5})
 

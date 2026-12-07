@@ -9,6 +9,7 @@ from components.card import Card
 from components.form import link_button, page_column
 from components.header import Header
 from components.loading_spinner import LoadingSpinner
+from components.reward_image import reward_picture
 from services.api_client import ApiError
 from services.shop_service import fetch_my_rewards
 from theme import MUTED, NEGATIVE, POSITIVE, PRIMARY
@@ -29,12 +30,7 @@ def status_badge(request) -> ft.Control:
 
 
 def request_card(request) -> ft.Control:
-    icon = ft.Container(
-        ft.Icon(ft.Icons.CARD_GIFTCARD, color="white", size=26),
-        width=52, height=52, bgcolor=PRIMARY, border_radius=10, alignment=ft.Alignment.CENTER,
-    )
-    picture = (ft.Image(src=request.image_url, width=52, height=52, fit=ft.BoxFit.COVER, border_radius=10,
-                        error_content=icon) if request.image_url else icon)
+    picture = reward_picture(request.title, request.image_url, width=52, height=52, radius=10, icon_size=26)
     return Card(ft.Row(
         [
             picture,

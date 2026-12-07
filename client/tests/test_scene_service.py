@@ -73,3 +73,10 @@ def test_hits_found_checks_only_found_items_with_padding():
     assert ss.hits_found(scene, 0.5, 0.5)
     assert ss.hits_found(scene, 0.5 + 0.0065 + 0.004, 0.5)  # у межах запасу
     assert not ss.hits_found(scene, 0.6, 0.5)
+
+
+def test_fetch_scene_parses_overlays():
+    data = {**SCENE, "overlays": [{"id": "o1", "category": "coin", "x": 0.4, "y": 0.6, "w": 0.014, "h": 0.027}]}
+    scene = run(ss.fetch_scene(FakeApi(data)))
+    assert scene.overlays == (ss.Overlay("o1", "coin", 0.4, 0.6, 0.014, 0.027),)
+    assert run(ss.fetch_scene(FakeApi(SCENE))).overlays == ()  # старий сервер без поля теж підходить

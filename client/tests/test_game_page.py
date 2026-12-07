@@ -1,11 +1,12 @@
 """Сторінка гри «Знайди предмети» (GD-8): сцена, дотики, лічильники, помилки."""
+from dataclasses import replace
 from types import SimpleNamespace
 
 import flet as ft
 
 from pages import game
 from services.api_client import ApiError
-from services.scene_service import Category, ClickResult, FoundItem, SceneState
+from services.scene_service import Category, ClickResult, FoundItem, Overlay, SceneState
 from state.auth_state import auth_state
 from tests.helpers import Ctx, find, run, texts
 
@@ -92,6 +93,14 @@ def test_shows_scene_progress_and_panel(monkeypatch):
     assert len(rings(page)) == 1                      # знайдений предмет обведено
     viewer = find(page, ft.InteractiveViewer)[0]
     assert viewer.constrained is False and viewer.min_scale == 1 and viewer.max_scale == game.MAX_ZOOM
+
+
+def test_manual_items_are_drawn_over_the_scene(monkeypatch):
+    """Предмет, доданий адміном, відсутній на готовій картинці: клієнт малює спрайт його категорії."""
+    state = replace(scene(), overlays=(Overlay("o1", "coin", 0.4, 0.6, 0.014, 0.027),))
+    _, page, _ = open_page(monkeypatch, state=state)
+    icons = [c for c in layers(page).controls if str(getattr(c, "data", "")).startswith("overlay:")]
+    assert [i.src for i in icons] == ["/items/coin.png"]
 
 
 def test_picture_uses_scene_asset(monkeypatch):

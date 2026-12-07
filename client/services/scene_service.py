@@ -35,12 +35,25 @@ class FoundItem:
 
 
 @dataclass(frozen=True)
+class Overlay:
+    """Предмет, доданий адміном: його немає на картинці сцени, тому значок малюється поверх неї."""
+
+    id: str
+    category: str
+    x: float
+    y: float
+    w: float
+    h: float
+
+
+@dataclass(frozen=True)
 class SceneState:
     total_items: int
     found_count: int
     completed: bool
     categories: tuple
     found: tuple
+    overlays: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -66,6 +79,8 @@ def _scene(data: dict) -> SceneState:
         completed=bool(data["completed"]),
         categories=tuple(Category(c["key"], c["label"], int(c["total"]), int(c["found"])) for c in data["categories"]),
         found=tuple(_item(row) for row in data["found"]),
+        overlays=tuple(Overlay(id=str(o["id"]), category=o["category"], x=float(o["x"]), y=float(o["y"]),
+                               w=float(o["w"]), h=float(o["h"])) for o in data.get("overlays") or []),
     )
 
 

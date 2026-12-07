@@ -79,7 +79,8 @@ def test_shows_cards_with_price_and_stock(monkeypatch):
     for expected in ("Магазин", "Ваші бали: 150", "Чашка FinPulse", "100 балів", "Залишилось: 3",
                      "Футболка", "300 балів", "Кепка", "Немає в наявності"):
         assert expected in shown
-    assert [i.src for i in find(page, ft.Image)] == ["https://example.com/t.png"]
+    # власна картинка з сервера лишається, а для призів без неї береться ілюстрація за назвою
+    assert [i.src for i in find(page, ft.Image)] == ["/rewards/mug.jpg", "https://example.com/t.png", "/rewards/cap.jpg"]
 
 
 def test_button_state_depends_on_points_and_stock(monkeypatch):

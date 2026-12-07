@@ -78,7 +78,7 @@ def list_scene_items(admin: AdminUser, db: DbSession):
 def place_scene_item(data: SceneItemCreate, admin: AdminUser, db: DbSession):
     points = data.points if data.points is not None else CATEGORIES[data.category][1]
     item = SceneItem(scene=SCENE_KEY, category=data.category, x=data.x, y=data.y,
-                     w=DEFAULT_ITEM_W, h=DEFAULT_ITEM_H, points=points)
+                     w=DEFAULT_ITEM_W, h=DEFAULT_ITEM_H, points=points, overlay=True)
     db.add(item)
     db.commit()
     db.refresh(item)

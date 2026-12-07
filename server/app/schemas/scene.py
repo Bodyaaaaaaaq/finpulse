@@ -16,6 +16,17 @@ class FoundItemOut(CamelModel):
     points: int
 
 
+class OverlayOut(CamelModel):
+    """Предмет, доданий вручну: його немає на картинці сцени, тому клієнт малює значок сам (знайдений чи ні)."""
+
+    id: uuid.UUID
+    category: str
+    x: float
+    y: float
+    w: float
+    h: float
+
+
 class CategoryOut(CamelModel):
     key: str
     label: str
@@ -32,6 +43,7 @@ class SceneOut(CamelModel):
     completed: bool
     categories: list[CategoryOut]
     found: list[FoundItemOut]
+    overlays: list[OverlayOut] = []
 
 
 class ClickRequest(CamelModel):
