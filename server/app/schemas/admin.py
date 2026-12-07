@@ -1,10 +1,11 @@
-"""Схеми для адмін-панелі /admin (GD-6)."""
+"""Схеми для адмін-панелі /admin (GD-6): призи, заявки, предмети гри «Знайди предмети»."""
 import uuid
 from datetime import datetime
 
 from pydantic import Field, field_validator, model_validator
 
 from app.schemas.rates import CamelModel
+from app.services.scene import CATEGORIES
 
 
 def _clean_text(value: str | None) -> str | None:
@@ -44,10 +45,32 @@ class RewardUpdate(CamelModel):
         return self
 
 
-class GameItemCreate(CamelModel):
-    latitude: float = Field(ge=-90, le=90)
-    longitude: float = Field(ge=-180, le=180)
-    points: int = Field(ge=1, le=1000)
+class SceneItemCreate(CamelModel):
+    """Предмет гри «Знайди предмети»: центр у частках картинки 0..1; бали за замовчуванням — за категорією."""
+
+    category: str
+    x: float = Field(ge=0, le=1)
+    y: float = Field(ge=0, le=1)
+    points: int | None = Field(default=None, ge=1, le=1000)
+
+    @field_validator("category")
+    @classmethod
+    def _known_category(cls, value: str) -> str:
+        if value not in CATEGORIES:
+            raise ValueError("Невідома категорія предмета")
+        return value
+
+
+class AdminSceneItemOut(CamelModel):
+    id: uuid.UUID
+    category: str
+    label: str
+    x: float
+    y: float
+    w: float
+    h: float
+    points: int
+    found_count: int
 
 
 class AdminUserRewardOut(CamelModel):

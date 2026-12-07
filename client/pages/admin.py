@@ -1,4 +1,4 @@
-"""Мінімальна адмін-панель (GD-6): видача заявок, призи, ручне розміщення предметів гри (ТЗ 4.4, 4.5).
+"""Мінімальна адмін-панель (GD-6): видача заявок, призи, предмети гри «Знайди предмети» (ТЗ 4.4, 4.5).
 
 Видно лише адміністраторам (auth_state.is_admin). Права однаково перевіряє сервер: інакше 403.
 """
@@ -12,13 +12,18 @@ from components.form import (error_text, labeled, link_button, page_column, prim
                              text_field)
 from components.header import Header
 from components.loading_spinner import LoadingSpinner
-from config import GAME_CENTER_LAT, GAME_CENTER_LNG
-from services.admin_service import (fetch_requests, issue_request, parse_item_form, parse_reward_form,
-                                    place_item, save_reward)
+from services.admin_service import (add_item, delete_item, fetch_items, fetch_requests, issue_request,
+                                    parse_points, parse_reward_form, save_reward)
 from services.api_client import ApiError
+from services.scene_service import SCENE_ASPECT, SCENE_SRC, fetch_scene
 from services.shop_service import fetch_rewards
 from state.auth_state import auth_state
 from theme import MUTED, NEGATIVE, POSITIVE, PRIMARY
+
+SIDE_PADDING = 38      # відступи сторінки (router.py)
+RAIL_WIDTH = 220       # бічна панель навігації на десктопі
+PICK_RADIUS_PX = 12    # торкання ближче за стільки пікселів до наявного предмета вибирає його
+MAX_ZOOM = 6
 
 
 def section_title(text: str) -> ft.Text:
@@ -30,21 +35,35 @@ def small_button(text: str, on_click) -> ft.Button:
                      style=ft.ButtonStyle(bgcolor=PRIMARY, color="white", shape=ft.StadiumBorder()))
 
 
+def picture_width(ctx) -> float:
+    page = ctx.page
+    wide = RAIL_WIDTH if getattr(ctx, "is_wide", False) else 0
+    return max(240, (getattr(page, "width", None) or 390) - SIDE_PADDING - wide)
+
+
 def build(ctx) -> ft.Control:
     if not auth_state.is_admin:
         return page_column(ctx, [Header("Адмін-панель"),
                                  Card(ft.Text("Немає доступу: сторінка лише для адміністраторів", color=MUTED))])
 
-    state = {"requests": None, "rewards": None, "requests_error": "", "rewards_error": "", "message": ""}
+    state = {"requests": None, "rewards": None, "requests_error": "", "rewards_error": "", "message": "",
+             "items": None, "categories": [], "items_error": "",
+             "spot": None,       # (x, y) - обране місце для нового предмета, частки картинки
+             "selected": None}   # id наявного предмета, вибраного для видалення
+    pw = picture_width(ctx)
+    ph = pw / SCENE_ASPECT
     message = ft.Text(size=14, color=POSITIVE)
     requests_box = ft.Column(spacing=8, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
     rewards_box = ft.Column(spacing=8, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
 
-    lat_field = text_field("Широта", keyboard_type=ft.KeyboardType.NUMBER)
-    lng_field = text_field("Довгота", keyboard_type=ft.KeyboardType.NUMBER)
-    points_field = text_field("Бали", keyboard_type=ft.KeyboardType.NUMBER)
-    lat_field.value, lng_field.value, points_field.value = f"{GAME_CENTER_LAT:.6f}", f"{GAME_CENTER_LNG:.6f}", "10"
+    category_dd = ft.Dropdown(hint_text="Категорія", filled=True, text_size=16, menu_height=320)
+    points_field = text_field("Бали (порожньо - за категорією)", keyboard_type=ft.KeyboardType.NUMBER)
     item_error = error_text()
+    item_info = ft.Text(size=13, color=MUTED)
+    layers = ft.Stack([ft.Image(src=SCENE_SRC, width=pw, height=ph, fit=ft.BoxFit.FILL, gapless_playback=True)],
+                      width=pw, height=ph)
+    delete_button = ft.Button(content="Видалити предмет", height=40, visible=False,
+                              style=ft.ButtonStyle(bgcolor=NEGATIVE, color="white", shape=ft.StadiumBorder()))
 
     def refresh() -> None:
         render()
@@ -69,9 +88,16 @@ def build(ctx) -> ft.Control:
         except ApiError as e:
             state.update(rewards=[], rewards_error=e.message)
 
+    async def fetch_items_state() -> None:
+        try:
+            state["items"] = await fetch_items()
+            state["categories"] = (await fetch_scene()).categories
+        except ApiError as e:
+            state.update(items=[], items_error=e.message)
+
     async def load_all() -> None:
-        state.update(requests=None, rewards=None, requests_error="", rewards_error="")
-        await asyncio.gather(fetch_requests_state(), fetch_rewards_state())
+        state.update(requests=None, rewards=None, requests_error="", rewards_error="", items_error="")
+        await asyncio.gather(fetch_requests_state(), fetch_rewards_state(), fetch_items_state())
         refresh()
 
     async def load_requests() -> None:
@@ -168,20 +194,103 @@ def build(ctx) -> ft.Control:
         ], vertical_alignment=ft.CrossAxisAlignment.CENTER), padding=12)
 
     # ---- предмети гри ----
+    def item_at(x: float, y: float):
+        """Наявний предмет під точкою торкання (за відстанню в пікселях картинки) або None."""
+        best, best_dist = None, PICK_RADIUS_PX
+        for item in state["items"] or []:
+            dist = ((x - item.x) ** 2 * pw * pw + (y - item.y) ** 2 * ph * ph) ** 0.5
+            if dist <= best_dist:
+                best, best_dist = item, dist
+        return best
+
+    def on_pick(e) -> None:
+        if state["items"] is None or e.local_position is None:
+            return
+        x, y = e.local_position.x / pw, e.local_position.y / ph
+        if not (0 <= x <= 1 and 0 <= y <= 1):
+            return
+        hit = item_at(x, y)
+        state.update(selected=hit.id if hit else None, spot=None if hit else (x, y))
+        show_error(item_error, "")
+        refresh()
+
+    def selected_item():
+        return next((i for i in state["items"] or [] if i.id == state["selected"]), None)
+
     async def on_place(e=None) -> None:
-        values, problem = parse_item_form(lat_field.value, lng_field.value, points_field.value)
-        show_error(item_error, problem)
-        if values is None:
+        if state["spot"] is None:
+            show_error(item_error, "Торкніться картинки, щоб вибрати місце для предмета")
             ctx.page.update()
             return
+        if not category_dd.value:
+            show_error(item_error, "Оберіть категорію предмета")
+            ctx.page.update()
+            return
+        points, problem = parse_points(points_field.value)
+        show_error(item_error, problem)
+        if problem:
+            ctx.page.update()
+            return
+        x, y = state["spot"]
         try:
-            await place_item(*values)
+            item = await add_item(category_dd.value, x, y, points)
         except ApiError as err:
             show_error(item_error, err.message)
             ctx.page.update()
             return
-        lat, lng, points = values
-        say(f"Предмет на {points} балів розміщено: {lat:.6f}, {lng:.6f}")
+        state["items"] = state["items"] + [item]
+        state["spot"] = None
+        say(f"Предмет «{item.label}» (+{item.points}) розміщено")
+
+    async def on_delete(e=None) -> None:
+        item = selected_item()
+        if item is None:
+            return
+        try:
+            await delete_item(item.id)
+        except ApiError as err:
+            if err.status == 404:  # уже прибрав інший адмін
+                state["items"] = [i for i in state["items"] if i.id != item.id]
+                state["selected"] = None
+            show_error(item_error, err.message)
+            refresh()
+            return
+        state["items"] = [i for i in state["items"] if i.id != item.id]
+        state["selected"] = None
+        say(f"Предмет «{item.label}» видалено")
+
+    def dot(item) -> ft.Control:
+        chosen = item.id == state["selected"]
+        radius = 8 if chosen else 5
+        return ft.Container(left=item.x * pw - radius, top=item.y * ph - radius, width=radius * 2, height=radius * 2,
+                            bgcolor=NEGATIVE if chosen else "#FFD54F", border=ft.Border.all(2, "white"),
+                            border_radius=radius, data=item.id)
+
+    def spot_mark(x: float, y: float) -> ft.Control:
+        return ft.Container(left=x * pw - 11, top=y * ph - 11, width=22, height=22,
+                            border=ft.Border.all(3, PRIMARY), border_radius=11, data="spot")
+
+    def render_items() -> None:
+        items = state["items"]
+        category_dd.options = [ft.DropdownOption(key=c.key, text=c.label) for c in state["categories"]]
+        marks = [dot(i) for i in items or []]
+        if state["spot"] is not None:
+            marks.append(spot_mark(*state["spot"]))
+        layers.controls = [layers.controls[0], *marks]
+        chosen = selected_item()
+        delete_button.visible = chosen is not None
+        if items is None:
+            item_info.value = "Завантаження предметів…"
+        elif chosen is not None:
+            item_info.value = (f"Вибрано: {chosen.label}, +{chosen.points} балів, знайшли гравців: "
+                               f"{chosen.found_count}")
+        elif state["spot"] is not None:
+            item_info.value = "Місце вибрано: оберіть категорію й натисніть «Розмістити»"
+        else:
+            item_info.value = (f"Предметів на сцені: {len(items)}. Торкніться картинки - вибрати місце для нового; "
+                               f"торкніться жовтої точки - вибрати наявний предмет")
+        if state["items_error"]:
+            item_info.value = state["items_error"]
 
     def render() -> None:
         message.value = state["message"]
@@ -196,6 +305,8 @@ def build(ctx) -> ft.Control:
             if state["requests_error"]:
                 rows.insert(0, ft.Text(state["requests_error"], color=NEGATIVE, size=14))
             requests_box.controls = rows
+
+        render_items()
 
         if state["rewards"] is None:
             rewards_box.controls = [LoadingSpinner()]
@@ -212,6 +323,11 @@ def build(ctx) -> ft.Control:
         refresh()
         await load_all()
 
+    delete_button.on_click = on_delete
+    viewer = ft.InteractiveViewer(
+        content=ft.GestureDetector(layers, on_tap_down=on_pick), constrained=False, min_scale=1, max_scale=MAX_ZOOM,
+        boundary_margin=ft.Margin.all(0), width=pw, height=ph,
+    )
     render()
     ctx.page.run_task(load_all)
     return page_column(ctx, [
@@ -223,10 +339,12 @@ def build(ctx) -> ft.Control:
         ft.Row([section_title("Призи"), small_button("Додати приз", lambda e: open_reward_dialog())],
                alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
         rewards_box,
-        section_title("Розмістити предмет гри"),
-        ft.Text("Предмет зʼявиться на карті одразу (крон GD-3 додає їх і сам, раз на годину).", size=12, color=MUTED),
-        ft.Row([ft.Container(labeled("Широта", lat_field), expand=True),
-                ft.Container(labeled("Довгота", lng_field), expand=True)]),
+        section_title("Предмети гри"),
+        ft.Text("Гра «Знайди предмети»: нові предмети одразу зʼявляються в усіх гравців.", size=12, color=MUTED),
+        viewer,
+        item_info,
+        delete_button,
+        labeled("Категорія нового предмета", category_dd),
         labeled("Бали за предмет", points_field),
         item_error,
         primary_button("Розмістити", on_place),

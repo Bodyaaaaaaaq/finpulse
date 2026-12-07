@@ -5,16 +5,22 @@ import flet as ft
 
 from components.navbar import ADMIN, desktop_index, desktop_items
 from pages import admin, more
-from services.admin_service import AdminRequest
+from services.admin_service import AdminItem, AdminRequest
 from services.api_client import ApiError
+from services.scene_service import Category, SceneState
 from services.shop_service import Reward
 from state.auth_state import auth_state
+from types import SimpleNamespace
+
 from tests.helpers import Ctx, FakePage, find, run, texts
 
 WHEN = datetime(2026, 12, 1, 10, 0, tzinfo=timezone.utc)
 REQUEST = AdminRequest("ur1", "REQUESTED", WHEN, "Чашка FinPulse", 100, "Іван", "ivan@gmail.com")
 MUG = Reward("r1", "Чашка FinPulse", "Біла", None, 100, 3)
 CAP = Reward("r2", "Кепка", "", None, 50, 0)
+KEY = AdminItem("i1", "key", "Ключ", 0.25, 0.5, 15, 2)
+COIN = AdminItem("i2", "coin", "Монета", 0.7, 0.3, 5, 0)
+SCENE = SceneState(2, 0, False, (Category("coin", "Монета", 1, 0), Category("key", "Ключ", 1, 0)), ())
 
 
 class DialogPage(FakePage):
@@ -37,8 +43,9 @@ def teardown_function():
     auth_state.clear()
 
 
-def open_page(monkeypatch, requests=(REQUEST,), rewards=(MUG, CAP), issue=None, save=None, place=None):
-    calls = {"issue": [], "save": [], "place": [], "requests": 0, "rewards": 0}
+def open_page(monkeypatch, requests=(REQUEST,), rewards=(MUG, CAP), issue=None, save=None, add=None, items=(KEY, COIN),
+              delete=None):
+    calls = {"issue": [], "save": [], "add": [], "delete": [], "requests": 0, "rewards": 0}
 
     async def fake_requests(status="REQUESTED", client=None):
         calls["requests"] += 1
@@ -59,16 +66,31 @@ def open_page(monkeypatch, requests=(REQUEST,), rewards=(MUG, CAP), issue=None, 
             save()
         return Reward(reward_id or "new", fields.get("title", "?"), "", None, fields.get("costPoints", 1), 1)
 
-    async def fake_place(lat, lng, points, client=None):
-        calls["place"].append((lat, lng, points))
-        if place:
-            place()
+    async def fake_items(client=None):
+        return list(items)
+
+    async def fake_scene(client=None):
+        return SCENE
+
+    async def fake_add(category, x, y, points=None, client=None):
+        calls["add"].append((category, x, y, points))
+        if add:
+            add()
+        return AdminItem("new", category, "Ключ", x, y, points or 15, 0)
+
+    async def fake_delete(item_id, client=None):
+        calls["delete"].append(item_id)
+        if delete:
+            delete()
 
     monkeypatch.setattr(admin, "fetch_requests", fake_requests)
     monkeypatch.setattr(admin, "fetch_rewards", fake_rewards)
     monkeypatch.setattr(admin, "issue_request", fake_issue)
     monkeypatch.setattr(admin, "save_reward", fake_save)
-    monkeypatch.setattr(admin, "place_item", fake_place)
+    monkeypatch.setattr(admin, "fetch_items", fake_items)
+    monkeypatch.setattr(admin, "fetch_scene", fake_scene)
+    monkeypatch.setattr(admin, "add_item", fake_add)
+    monkeypatch.setattr(admin, "delete_item", fake_delete)
     ctx = Ctx()
     ctx.page = DialogPage()
     page = admin.build(ctx)
@@ -124,7 +146,7 @@ def test_lists_waiting_requests_and_rewards(monkeypatch):
     _, page, _ = open_page(monkeypatch)
     shown = texts(page)
     for expected in ("Заявки на видачу", "Іван", "ivan@gmail.com", "Призи", "100 балів · залишок 3",
-                     "50 балів · залишок 0", "Розмістити предмет гри"):
+                     "50 балів · залишок 0", "Предмети гри"):
         assert expected in shown
 
 
@@ -210,19 +232,105 @@ def test_save_error_stays_in_dialog(monkeypatch):
 
 # --- Предмети гри ---
 
-def test_place_item_with_defaults(monkeypatch):
+def tap(page, ctx, x, y):
+    """Торкання картинки в частках її розміру (сторінка очікує координати в точках екрана)."""
+    pw = admin.picture_width(ctx)
+    ph = pw / admin.SCENE_ASPECT
+    detector = find(page, ft.GestureDetector)[0]
+    detector.on_tap_down(SimpleNamespace(local_position=SimpleNamespace(x=x * pw, y=y * ph)))
+
+
+def pick_category(page, key):
+    find(page, ft.Dropdown)[0].value = key
+
+
+def test_shows_items_count_and_category_options(monkeypatch):
+    login()
+    ctx, page, _ = open_page(monkeypatch)
+    assert any(t.startswith("Предметів на сцені: 2") for t in texts(page))
+    assert [o.key for o in find(page, ft.Dropdown)[0].options] == ["coin", "key"]
+    assert {c.data for c in find(page, ft.Container) if c.data in ("i1", "i2")} == {"i1", "i2"}
+
+
+def test_place_item_at_tapped_spot_with_default_points(monkeypatch):
+    login()
+    ctx, page, calls = open_page(monkeypatch)
+    tap(page, ctx, 0.5, 0.5)
+    assert any(c.data == "spot" for c in find(page, ft.Container))
+    pick_category(page, "key")
+    click(ctx, page, "Розмістити")
+    assert [(c, round(x, 2), round(y, 2), p) for c, x, y, p in calls["add"]] == [("key", 0.5, 0.5, None)]
+    assert "Предмет «Ключ» (+15) розміщено" in texts(page)
+    assert any(t.startswith("Предметів на сцені: 3") for t in texts(page))
+    assert not any(c.data == "spot" for c in find(page, ft.Container))
+
+
+def test_place_item_custom_points(monkeypatch):
+    login()
+    ctx, page, calls = open_page(monkeypatch)
+    tap(page, ctx, 0.5, 0.5)
+    pick_category(page, "coin")
+    next(f for f in find(page, ft.TextField) if f.hint_text.startswith("Бали")).value = "40"
+    click(ctx, page, "Розмістити")
+    assert calls["add"][0][0] == "coin" and calls["add"][0][3] == 40
+
+
+def test_place_item_needs_spot_and_category(monkeypatch):
     login()
     ctx, page, calls = open_page(monkeypatch)
     click(ctx, page, "Розмістити")
-    assert calls["place"] == [(round(admin.GAME_CENTER_LAT, 6), round(admin.GAME_CENTER_LNG, 6), 10)]
-    assert any(t.startswith("Предмет на 10 балів розміщено") for t in texts(page))
+    assert "Торкніться картинки, щоб вибрати місце для предмета" in texts(page)
+    tap(page, ctx, 0.5, 0.5)
+    click(ctx, page, "Розмістити")
+    assert "Оберіть категорію предмета" in texts(page)
+    pick_category(page, "coin")
+    next(f for f in find(page, ft.TextField) if f.hint_text.startswith("Бали")).value = "0"
+    click(ctx, page, "Розмістити")
+    assert "Бали - від 1 до 1000" in texts(page)
+    assert calls["add"] == []
 
 
-def test_place_item_validation(monkeypatch):
+def test_place_item_server_error_keeps_spot(monkeypatch):
+    login()
+
+    def rejected():
+        raise ApiError("Невідома категорія предмета", 400)
+
+    ctx, page, calls = open_page(monkeypatch, add=rejected)
+    tap(page, ctx, 0.5, 0.5)
+    pick_category(page, "key")
+    click(ctx, page, "Розмістити")
+    assert "Невідома категорія предмета" in texts(page)
+    assert any(c.data == "spot" for c in find(page, ft.Container))
+
+
+def test_tap_on_existing_item_selects_and_deletes_it(monkeypatch):
     login()
     ctx, page, calls = open_page(monkeypatch)
-    lat = next(f for f in find(page, ft.TextField) if f.hint_text == "Широта")
-    lat.value = "200"
-    click(ctx, page, "Розмістити")
-    assert calls["place"] == []
-    assert "Широта від -90 до 90, довгота від -180 до 180" in texts(page)
+    tap(page, ctx, KEY.x, KEY.y)
+    assert "Вибрано: Ключ, +15 балів, знайшли гравців: 2" in texts(page)
+    click(ctx, page, "Видалити предмет")
+    assert calls["delete"] == ["i1"]
+    assert "Предмет «Ключ» видалено" in texts(page)
+    assert any(t.startswith("Предметів на сцені: 1") for t in texts(page))
+    assert not any(c.data == "i1" for c in find(page, ft.Container))
+
+
+def test_delete_already_removed_item_refreshes_list(monkeypatch):
+    login()
+
+    def gone():
+        raise ApiError("Предмет не знайдено", 404)
+
+    ctx, page, _ = open_page(monkeypatch, delete=gone)
+    tap(page, ctx, KEY.x, KEY.y)
+    click(ctx, page, "Видалити предмет")
+    assert "Предмет не знайдено" in texts(page)
+    assert not any(c.data == "i1" for c in find(page, ft.Container))
+
+
+def test_tap_outside_picture_is_ignored(monkeypatch):
+    login()
+    ctx, page, calls = open_page(monkeypatch)
+    tap(page, ctx, 1.2, 0.5)
+    assert not any(c.data == "spot" for c in find(page, ft.Container))

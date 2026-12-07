@@ -17,7 +17,3 @@ REGISTER_ADDRESS = os.getenv("REGISTER_ADDRESS", "true").lower() == "true"
 
 # Від цієї ширини вікна замість нижньої панелі показується NavigationRail (десктоп).
 WIDE_BREAKPOINT = 720
-
-GAME_CENTER_LAT = float(os.getenv("GAME_CENTER_LAT", "49.8400"))
-GAME_CENTER_LNG = float(os.getenv("GAME_CENTER_LNG", "24.0200"))
-GAME_ZOOM = float(os.getenv("GAME_ZOOM", "15"))

@@ -1,4 +1,4 @@
-"""Адмін-панель (GD-6, сервер - /api/admin/...): заявки, призи, ручне розміщення предметів гри."""
+"""Адмін-панель (GD-6, сервер - /api/admin/...): заявки, призи, предмети гри «Знайди предмети»."""
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Optional
@@ -17,6 +17,19 @@ class AdminRequest:
     cost_points: int
     user_name: str
     user_email: str
+
+
+@dataclass(frozen=True)
+class AdminItem:
+    """Предмет сцени, як його бачить адміністратор: з координатами й кількістю гравців, що його знайшли."""
+
+    id: str
+    category: str
+    label: str
+    x: float  # центр, частка ширини картинки 0..1
+    y: float
+    points: int
+    found_count: int
 
 
 def _request(row: dict) -> AdminRequest:
@@ -43,9 +56,27 @@ async def save_reward(fields: dict, reward_id: Optional[str] = None, client: Api
     return _reward(await client.patch(f"/admin/rewards/{reward_id}", json=fields))
 
 
-async def place_item(latitude: float, longitude: float, points: int, client: ApiClient = default_api) -> dict:
-    return await client.post("/admin/game/items",
-                             json={"latitude": latitude, "longitude": longitude, "points": points})
+async def fetch_items(client: ApiClient = default_api) -> list[AdminItem]:
+    return [
+        AdminItem(id=str(r["id"]), category=r["category"], label=r["label"], x=float(r["x"]), y=float(r["y"]),
+                  points=int(r["points"]), found_count=int(r["foundCount"]))
+        for r in await client.get("/admin/scene/items")
+    ]
+
+
+async def add_item(category: str, x: float, y: float, points: Optional[int] = None,
+                   client: ApiClient = default_api) -> AdminItem:
+    """Без points сервер бере бали за категорією."""
+    body = {"category": category, "x": round(x, 5), "y": round(y, 5)}
+    if points is not None:
+        body["points"] = points
+    row = await client.post("/admin/scene/items", json=body)
+    return AdminItem(id=str(row["id"]), category=row["category"], label=row["label"], x=float(row["x"]),
+                     y=float(row["y"]), points=int(row["points"]), found_count=int(row["foundCount"]))
+
+
+async def delete_item(item_id: str, client: ApiClient = default_api) -> None:
+    await client.delete(f"/admin/scene/items/{item_id}")
 
 
 def parse_reward_form(title: str, description: str, cost: str, stock: str, image_url: str) -> tuple[dict, str]:
@@ -66,15 +97,15 @@ def parse_reward_form(title: str, description: str, cost: str, stock: str, image
             "stock": stock_count, "imageUrl": (image_url or "").strip()}, ""
 
 
-def parse_item_form(lat: str, lng: str, points: str) -> tuple[Optional[tuple[float, float, int]], str]:
+def parse_points(points: str) -> tuple[Optional[int], str]:
+    """Бали предмета: порожньо - за категорією (None), інакше ціле від 1 до 1000. Повертає (бали, помилка)."""
+    text = (points or "").strip()
+    if not text:
+        return None, ""
     try:
-        latitude = float((lat or "").strip().replace(",", "."))
-        longitude = float((lng or "").strip().replace(",", "."))
-        value = int((points or "").strip())
+        value = int(text)
     except ValueError:
-        return None, "Координати - числа (напр. 49.8420), бали - ціле число"
-    if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
-        return None, "Широта від -90 до 90, довгота від -180 до 180"
+        return None, "Бали - ціле число (або залиште порожнім)"
     if not 1 <= value <= 1000:
         return None, "Бали - від 1 до 1000"
-    return (latitude, longitude, value), ""
+    return value, ""

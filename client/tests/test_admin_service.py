@@ -46,10 +46,32 @@ def test_save_reward_creates_or_updates():
     assert [c[:2] for c in api.calls] == [("POST", "/admin/rewards"), ("PATCH", "/admin/rewards/r1")]
 
 
-def test_place_item():
-    api = FakeApi({"id": "g1"})
-    run(ad.place_item(49.84, 24.02, 10, client=api))
-    assert api.calls == [("POST", "/admin/game/items", {"latitude": 49.84, "longitude": 24.02, "points": 10})]
+ITEM_JSON = {"id": "i1", "category": "key", "label": "Ключ", "x": 0.25, "y": 0.5, "w": 0.014, "h": 0.027,
+             "points": 15, "foundCount": 2}
+
+
+def test_fetch_items():
+    api = FakeApi([ITEM_JSON])
+    assert run(ad.fetch_items(client=api)) == [ad.AdminItem("i1", "key", "Ключ", 0.25, 0.5, 15, 2)]
+    assert api.calls == [("GET", "/admin/scene/items", None)]
+
+
+def test_add_item_with_and_without_points():
+    api = FakeApi(ITEM_JSON)
+    assert run(ad.add_item("key", 0.25, 0.5, client=api)).label == "Ключ"
+    run(ad.add_item("key", 0.2500049, 0.5, 40, client=api))
+    assert api.calls == [("POST", "/admin/scene/items", {"category": "key", "x": 0.25, "y": 0.5}),
+                         ("POST", "/admin/scene/items", {"category": "key", "x": 0.25, "y": 0.5, "points": 40})]
+
+
+def test_delete_item():
+    class Deleting(FakeApi):
+        async def delete(self, path, **kw):
+            self.calls.append(("DELETE", path, None))
+
+    api = Deleting(None)
+    run(ad.delete_item("i1", client=api))
+    assert api.calls == [("DELETE", "/admin/scene/items/i1", None)]
 
 
 def test_reward_form_validation():
@@ -61,8 +83,9 @@ def test_reward_form_validation():
     assert ad.parse_reward_form("Чашка", "", "10", "-1", "")[1] == "Залишок не може бути від'ємним"
 
 
-def test_item_form_validation():
-    assert ad.parse_item_form("49,842", "24.03", "10") == ((49.842, 24.03, 10), "")  # кома теж підходить
-    assert ad.parse_item_form("abc", "24", "10")[1].startswith("Координати - числа")
-    assert ad.parse_item_form("95", "24", "10")[1] == "Широта від -90 до 90, довгота від -180 до 180"
-    assert ad.parse_item_form("49", "24", "0")[1] == "Бали - від 1 до 1000"
+def test_points_form_validation():
+    assert ad.parse_points("") == (None, "")  # порожньо - бали за категорією
+    assert ad.parse_points(" 40 ") == (40, "")
+    assert ad.parse_points("abc")[1] == "Бали - ціле число (або залиште порожнім)"
+    assert ad.parse_points("0")[1] == "Бали - від 1 до 1000"
+    assert ad.parse_points("1001")[1] == "Бали - від 1 до 1000"

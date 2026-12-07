@@ -46,7 +46,7 @@ def new_reward(admin, **changes):
 # --- Доступ ---
 
 def test_admin_routes_exist():
-    assert len(ADMIN_ROUTES) == 5
+    assert len(ADMIN_ROUTES) == 7
 
 
 @pytest.mark.parametrize(("method", "path"), ADMIN_ROUTES, ids=[f"{m} {p}" for m, p in ADMIN_ROUTES])
@@ -119,22 +119,68 @@ def test_restocked_reward_can_be_exchanged_again(admin, player):
     assert player.post(f"/api/shop/rewards/{reward['id']}/exchange").status_code == 200
 
 
-# --- Предмети гри ---
+# --- Предмети гри «Знайди предмети» ---
 
-def test_place_game_item_appears_on_map(admin, player):
-    response = admin.post("/api/admin/game/items", json={"latitude": 49.8420, "longitude": 24.0316, "points": 25})
+def test_manual_item_is_drawn_for_players_even_before_found(admin, player):
+    item = admin.post("/api/admin/scene/items", json={"category": "coin", "x": 0.4, "y": 0.6}).json()
+
+    scene = player.get("/api/game/scene").json()
+
+    assert scene["found"] == []  # шукати його гравець усе одно має сам
+    assert [(o["id"], o["category"], o["x"], o["y"]) for o in scene["overlays"]] == [(item["id"], "coin", 0.4, 0.6)]
+
+
+def test_place_scene_item_default_points(admin):
+    response = admin.post("/api/admin/scene/items", json={"category": "key", "x": 0.25, "y": 0.5})
 
     assert response.status_code == 201
     item = response.json()
-    assert item["status"] == "ACTIVE" and item["points"] == 25
-    on_map = player.get("/api/game/items?minLat=49.8&minLng=24.0&maxLat=49.9&maxLng=24.1").json()
-    assert [i["id"] for i in on_map] == [item["id"]]
+    assert item["category"] == "key" and item["label"] == "Ключ" and item["points"] == 15
+    assert (item["x"], item["y"], item["foundCount"]) == (0.25, 0.5, 0)
+    assert item["w"] > 0 and item["h"] > 0
 
 
-def test_place_game_item_validation(admin):
-    response = admin.post("/api/admin/game/items", json={"latitude": 91, "longitude": 24, "points": 5})
-    assert response.status_code == 400
-    assert response.json() == {"message": "Поле latitude завелике: максимум 90"}
+def test_place_scene_item_custom_points_is_visible_to_players(admin, player):
+    item = admin.post("/api/admin/scene/items", json={"category": "coin", "x": 0.1, "y": 0.2, "points": 40}).json()
+
+    assert item["points"] == 40
+    assert player.get("/api/game/scene").json()["totalItems"] == 1  # лічильник гравця враховує новий предмет
+    result = player.post("/api/game/scene/click", json={"x": 0.1, "y": 0.2}).json()
+    assert result["found"] is True and result["pointsEarned"] == 40
+
+
+def test_place_scene_item_validation(admin):
+    unknown = admin.post("/api/admin/scene/items", json={"category": "dragon", "x": 0.5, "y": 0.5})
+    assert unknown.status_code == 400
+    outside = admin.post("/api/admin/scene/items", json={"category": "coin", "x": 1.5, "y": 0.5})
+    assert outside.status_code == 400
+    free = admin.post("/api/admin/scene/items", json={"category": "coin", "x": 0.5, "y": 0.5, "points": 0})
+    assert free.status_code == 400
+
+
+def test_list_scene_items_shows_coordinates_and_found_count(admin, player):
+    first = admin.post("/api/admin/scene/items", json={"category": "coin", "x": 0.3, "y": 0.3}).json()
+    admin.post("/api/admin/scene/items", json={"category": "chest", "x": 0.7, "y": 0.7})
+    player.post("/api/game/scene/click", json={"x": 0.3, "y": 0.3})
+
+    items = admin.get("/api/admin/scene/items").json()
+
+    assert [i["category"] for i in items] == ["chest", "coin"]  # за категорією
+    assert {i["id"]: i["foundCount"] for i in items}[first["id"]] == 1
+    assert player.get("/api/admin/scene/items").status_code == 403
+
+
+def test_delete_scene_item(admin, player):
+    item = admin.post("/api/admin/scene/items", json={"category": "coin", "x": 0.3, "y": 0.3}).json()
+    player.post("/api/game/scene/click", json={"x": 0.3, "y": 0.3})
+    points = player.get("/api/auth/me").json()["points"]
+
+    assert admin.delete(f"/api/admin/scene/items/{item['id']}").status_code == 204
+
+    assert admin.get("/api/admin/scene/items").json() == []
+    assert player.get("/api/game/scene").json()["totalItems"] == 0
+    assert player.get("/api/auth/me").json()["points"] == points  # зароблені бали лишаються
+    assert admin.delete(f"/api/admin/scene/items/{item['id']}").status_code == 404
 
 
 # --- Заявки ---

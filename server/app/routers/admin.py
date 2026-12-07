@@ -1,4 +1,4 @@
-"""Мінімальна адмін-панель (GD-6): призи, ручне розміщення предметів гри, видача заявок (ТЗ 4.4, 4.5).
+"""Мінімальна адмін-панель (GD-6): призи, предмети гри «Знайди предмети», видача заявок (ТЗ 4.4, 4.5).
 
 Усі адреси - лише для адміністраторів: без входу 401, звичайний користувач 403.
 """
@@ -6,17 +6,17 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 
 from app.dependencies import DbSession
-from app.jobs.game_spawner import create_item
 from app.middleware.auth import AdminUser
 from app.models.reward import Reward
+from app.models.scene_item import SceneFind, SceneItem
 from app.models.user import User
 from app.models.user_reward import UserReward, UserRewardStatus
-from app.schemas.admin import AdminUserRewardOut, GameItemCreate, RewardCreate, RewardUpdate
-from app.schemas.game import GameItemOut
+from app.schemas.admin import AdminSceneItemOut, AdminUserRewardOut, RewardCreate, RewardUpdate, SceneItemCreate
 from app.schemas.shop import RewardOut
+from app.services.scene import CATEGORIES, DEFAULT_ITEM_H, DEFAULT_ITEM_W, SCENE_KEY
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -55,13 +55,43 @@ def update_reward(reward_id: uuid.UUID, data: RewardUpdate, admin: AdminUser, db
     return _reward_out(reward)
 
 
-# --- Предмети гри (ТЗ 4.4: адмін може додати предмет вручну) ---
+# --- Предмети гри «Знайди предмети» (ТЗ 4.4: адмін додає й прибирає предмети вручну) ---
 
-@router.post("/game/items", response_model=GameItemOut, status_code=201)
-def place_game_item(data: GameItemCreate, admin: AdminUser, db: DbSession):
-    item = create_item(data.latitude, data.longitude, data.points, db=db)  # та сама функція, що й у крона (GD-3)
-    return GameItemOut(id=item.id, latitude=item.latitude, longitude=item.longitude, points=item.points,
-                       status=item.status.value)
+def _scene_item_out(item: SceneItem, found_count: int) -> AdminSceneItemOut:
+    return AdminSceneItemOut(
+        id=item.id, category=item.category, label=CATEGORIES.get(item.category, (item.category, 0))[0],
+        x=item.x, y=item.y, w=item.w, h=item.h, points=item.points, found_count=found_count,
+    )
+
+
+@router.get("/scene/items", response_model=list[AdminSceneItemOut])
+def list_scene_items(admin: AdminUser, db: DbSession):
+    """Усі предмети сцени з координатами (на відміну від /game/scene, який ховає ненайдені)."""
+    finds = dict(db.execute(select(SceneFind.item_id, func.count()).group_by(SceneFind.item_id)).all())
+    items = db.scalars(
+        select(SceneItem).where(SceneItem.scene == SCENE_KEY).order_by(SceneItem.category, SceneItem.y, SceneItem.x)
+    )
+    return [_scene_item_out(item, finds.get(item.id, 0)) for item in items]
+
+
+@router.post("/scene/items", response_model=AdminSceneItemOut, status_code=201)
+def place_scene_item(data: SceneItemCreate, admin: AdminUser, db: DbSession):
+    points = data.points if data.points is not None else CATEGORIES[data.category][1]
+    item = SceneItem(scene=SCENE_KEY, category=data.category, x=data.x, y=data.y,
+                     w=DEFAULT_ITEM_W, h=DEFAULT_ITEM_H, points=points, overlay=True)
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return _scene_item_out(item, 0)
+
+
+@router.delete("/scene/items/{item_id}", status_code=204)
+def delete_scene_item(item_id: uuid.UUID, admin: AdminUser, db: DbSession):
+    item = db.get(SceneItem, item_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Предмет не знайдено")
+    db.delete(item)  # знахідки гравців видаляються каскадно; зароблені бали лишаються
+    db.commit()
 
 
 # --- Заявки на призи (ТЗ 4.5: адмін вручну переводить REQUESTED -> ISSUED) ---
