@@ -18,6 +18,7 @@ from app.services.coingecko import update_crypto_rates
 from app.services.metals import update_metal_rates
 from app.services.nbu import update_currency_rates
 from app.services.news import update_news
+from app.services.scene import load_scene_items
 
 logger = logging.getLogger(__name__)
 
@@ -160,6 +161,7 @@ def main() -> None:
         seed_fallback_rates(db)
         seed_news_fallback(db)
         seed_game_items(db, user)
+        logger.info("scene items: %s added", load_scene_items(db))
         seed_rewards(db)
         logger.info("Seed finished")
     finally:

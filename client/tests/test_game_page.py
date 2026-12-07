@@ -1,126 +1,157 @@
-"""Сторінка гри (GD-1): карта, мітки предметів, завантаження за видимою областю, помилки."""
-import asyncio
+"""Сторінка гри «Знайди предмети» (GD-8): сцена, дотики, лічильники, помилки."""
 from types import SimpleNamespace
 
-import flet_map as fm
+import flet as ft
 
 from pages import game
 from services.api_client import ApiError
-from services.game_service import GameItem
+from services.scene_service import Category, ClickResult, FoundItem, SceneState
 from state.auth_state import auth_state
 from tests.helpers import Ctx, find, run, texts
 
-ITEMS = [GameItem("a1", 49.8401, 24.0201, 10), GameItem("a2", 49.8405, 24.0210, 20)]
+COIN = FoundItem("c1", "coin", 0.5, 0.5, 0.013, 0.02, 5)
+KEY = FoundItem("k1", "key", 0.2, 0.3, 0.013, 0.02, 15)
 
 
-def patch_fetch(monkeypatch, behaviour):
-    calls = []
-
-    async def fake(bbox, client=None):
-        calls.append(bbox)
-        return behaviour(bbox)
-
-    monkeypatch.setattr(game, "fetch_items", fake)
-    monkeypatch.setattr(game, "MOVE_DELAY", 0)
-    return calls
+def scene(found=(), total=3):
+    cats = (Category("coin", "Монета", 2, sum(i.category == "coin" for i in found)),
+            Category("key", "Ключ", 1, sum(i.category == "key" for i in found)))
+    return SceneState(total, len(found), len(found) == total, cats, tuple(found))
 
 
-def open_page(monkeypatch, behaviour=lambda bbox: ITEMS):
-    calls = patch_fetch(monkeypatch, behaviour)
-    auth_state.set_session("token", {"name": "Юрій", "email": "y@x.com", "points": 1500})
+def hit(item, total_points=155, found_count=1, total=3):
+    return ClickResult(True, item, item.points, total_points, found_count, total, found_count == total)
+
+
+MISS = ClickResult(False, None, 0, None, 0, 3, False)
+
+
+def open_page(monkeypatch, state=None, click=None, load_error=None):
+    clicks = []
+
+    async def fake_fetch(client=None):
+        if load_error:
+            raise load_error
+        return state or scene()
+
+    async def fake_click(x, y, client=None):
+        clicks.append((x, y))
+        if isinstance(click, Exception):
+            raise click
+        return click or MISS
+
+    monkeypatch.setattr(game, "fetch_scene", fake_fetch)
+    monkeypatch.setattr(game, "send_click", fake_click)
+    monkeypatch.setattr(game, "MISS_SECONDS", 0)
+    auth_state.set_session("token", {"name": "Юрій", "email": "y@x.com", "points": 150})
     ctx = Ctx()
     page = game.build(ctx)
     ctx.page.run_pending()
-    return ctx, page, calls
+    return ctx, page, clicks
 
 
-def the_map(page) -> fm.Map:
-    return find(page, fm.Map)[0]
+def layers(page) -> ft.Stack:
+    return find(page, ft.Stack)[0]
 
 
-def markers(page) -> list:
-    layer = next(layer for layer in the_map(page).layers if isinstance(layer, fm.MarkerLayer))
-    return layer.markers
+def tap(ctx, page, x, y):
+    """Дотик у частках картинки (x, y від 0 до 1)."""
+    sw, sh = game.scene_size(*game.view_size(ctx))
+    event = SimpleNamespace(local_position=SimpleNamespace(x=x * sw, y=y * sh))
+    run(find(page, ft.GestureDetector)[0].on_tap_down(event))
 
 
-def move_map(ctx, page, lat, lng, zoom=15):
-    event = SimpleNamespace(coordinates=fm.MapLatitudeLongitude(lat, lng), camera=SimpleNamespace(zoom=zoom))
-    the_map(page).on_position_change(event)
-    ctx.page.run_pending()
+def rings(page):
+    return [c for c in layers(page).controls if isinstance(c, ft.Container) and c.data not in (None, "miss")]
+
+
+def misses(page):
+    return [c for c in layers(page).controls if isinstance(c, ft.Container) and c.data == "miss"]
 
 
 def teardown_function():
     auth_state.clear()
 
 
-def test_shows_map_with_osm_tiles_and_attribution(monkeypatch):
+# --- Розмір сцени ---
+
+def test_scene_fills_view_without_empty_strips():
+    w, h = game.scene_size(390, 460)
+    assert h == 460 and w > 390                      # вузький екран: сцену треба гортати вбік
+    w, h = game.scene_size(1200, 300)
+    assert w == 1200 and h > 300                     # широкий екран: сцена розтягується до ширини
+
+
+# --- Завантаження й вигляд ---
+
+def test_shows_scene_progress_and_panel(monkeypatch):
+    _, page, _ = open_page(monkeypatch, scene([COIN]))
+    shown = texts(page)
+    assert "Знайдено: 1 з 3" in shown and "Ваші бали: 150" in shown
+    assert "1/2" in shown and "0/1" in shown          # лічильники нижньої панелі
+    assert len(rings(page)) == 1                      # знайдений предмет обведено
+    viewer = find(page, ft.InteractiveViewer)[0]
+    assert viewer.constrained is False and viewer.min_scale == 1 and viewer.max_scale == game.MAX_ZOOM
+
+
+def test_picture_uses_scene_asset(monkeypatch):
     _, page, _ = open_page(monkeypatch)
-    layers = the_map(page).layers
-    assert isinstance(layers[0], fm.TileLayer) and "openstreetmap" in layers[0].url_template
-    assert any(isinstance(layer, fm.SimpleAttribution) for layer in layers)
-    assert the_map(page).initial_center == fm.MapLatitudeLongitude(game.GAME_CENTER_LAT, game.GAME_CENTER_LNG)
+    assert find(page, ft.Image)[0].src == "/scenes/world.jpg"
+    assert {i.src for i in find(page, ft.Image)} >= {"/scenes/world.jpg", "/items/coin.png", "/items/key.png"}
 
 
-def test_items_become_markers_with_points(monkeypatch):
-    _, page, calls = open_page(monkeypatch)
-    shown = markers(page)
-    assert [(m.coordinates.latitude, m.coordinates.longitude) for m in shown] == [(49.8401, 24.0201),
-                                                                                  (49.8405, 24.0210)]
-    assert [m.content.content.value for m in shown] == ["+10", "+20"]
-    assert "Предметів на карті: 2" in texts(page)
-    assert len(calls) == 1 and calls[0].contains(game.GAME_CENTER_LAT, game.GAME_CENTER_LNG)
-
-
-def test_shows_player_points(monkeypatch):
-    _, page, _ = open_page(monkeypatch)
-    assert "Ваші бали: 1 500" in texts(page)
-
-
-def test_empty_area_hint(monkeypatch):
-    _, page, _ = open_page(monkeypatch, lambda bbox: [])
-    assert markers(page) == []
-    assert "Тут предметів немає — пересуньте карту" in texts(page)
-
-
-def test_moving_map_loads_items_for_new_area(monkeypatch):
-    ctx, page, calls = open_page(monkeypatch, lambda bbox: [i for i in ITEMS if bbox.contains(i.latitude, i.longitude)])
-    move_map(ctx, page, 50.4501, 30.5234)  # Київ - тут предметів немає
-
-    assert len(calls) == 2
-    assert calls[1].contains(50.4501, 30.5234) and not calls[1].contains(49.8401, 24.0201)
-    assert markers(page) == []
-
-
-def test_only_last_move_triggers_request(monkeypatch):
-    """Під час перетягування карта шле багато подій; запит іде лише після зупинки."""
-    ctx, page, calls = open_page(monkeypatch)
-    monkeypatch.setattr(game, "MOVE_DELAY", 0.05)
-    for lng in (24.03, 24.04, 24.05):  # три кадри перетягування поспіль
-        event = SimpleNamespace(coordinates=fm.MapLatitudeLongitude(49.85, lng), camera=SimpleNamespace(zoom=16))
-        the_map(page).on_position_change(event)
-
-    async def run_together():  # як у справжньому Flet: обробники працюють одночасно
-        pending, ctx.page.tasks = ctx.page.tasks, []
-        await asyncio.gather(*(handler(*args) for handler, args in pending))
-
-    run(run_together())
-    assert len(calls) == 2  # початкове завантаження + одне після зупинки карти
-    assert calls[1].contains(49.85, 24.05) and not calls[1].contains(49.85, 24.03)
-
-
-def test_error_shows_message_and_retry(monkeypatch):
-    def failing(bbox):
-        raise ApiError("Не вдалося звʼязатися із сервером")
-
-    ctx, page, calls = open_page(monkeypatch, failing)
+def test_load_error_shows_message_and_retry(monkeypatch):
+    ctx, page, _ = open_page(monkeypatch, load_error=ApiError("Не вдалося звʼязатися із сервером"))
     assert "Не вдалося звʼязатися із сервером" in texts(page)
-
-    monkeypatch.setattr(game, "fetch_items", lambda bbox, client=None: _items_async())
-    retry = next(b for b in find(page, game.ft.TextButton) if b.content.value == "Повторити")
-    run(retry.on_click(None))
-    assert len(markers(page)) == 2
-    assert "Не вдалося звʼязатися із сервером" not in texts(page)
+    assert "Повторити" in [t.content.value for t in find(page, ft.TextButton)]
+    assert layers(page).controls == [find(page, ft.Image)[0]]  # лише картинка, без кіл і панелі
 
 
-async def _items_async():
-    return ITEMS
+# --- Дотики ---
+
+def test_tap_on_hidden_item_rings_it_and_updates_points(monkeypatch):
+    ctx, page, clicks = open_page(monkeypatch, scene(), click=hit(KEY))
+    tap(ctx, page, 0.2, 0.3)
+    assert clicks and abs(clicks[0][0] - 0.2) < 1e-6 and abs(clicks[0][1] - 0.3) < 1e-6
+    assert len(rings(page)) == 1
+    shown = texts(page)
+    assert "Знайдено: 1 з 3" in shown and "+15 балів!" in shown and "Ваші бали: 155" in shown
+    assert "1/1" in shown                              # категорія «Ключ» виконана
+    assert auth_state.points == 155
+
+
+def test_tap_elsewhere_shows_temporary_miss_mark(monkeypatch):
+    ctx, page, clicks = open_page(monkeypatch, scene(), click=MISS)
+    tap(ctx, page, 0.9, 0.9)
+    assert len(clicks) == 1 and len(misses(page)) == 1 and "Тут нічого немає" in texts(page)
+    ctx.page.run_pending()                             # пауза MISS_SECONDS = 0 -> хрестик зникає
+    assert misses(page) == []
+    assert auth_state.points == 150
+
+
+def test_tap_on_already_found_item_sends_nothing(monkeypatch):
+    ctx, page, clicks = open_page(monkeypatch, scene([COIN]))
+    tap(ctx, page, 0.5, 0.5)
+    assert clicks == []
+
+
+def test_tap_outside_picture_is_ignored(monkeypatch):
+    ctx, page, clicks = open_page(monkeypatch)
+    sw, sh = game.scene_size(*game.view_size(ctx))
+    run(find(page, ft.GestureDetector)[0].on_tap_down(SimpleNamespace(local_position=SimpleNamespace(x=sw + 5, y=1))))
+    assert clicks == []
+
+
+def test_tap_server_error_is_shown(monkeypatch):
+    ctx, page, _ = open_page(monkeypatch, scene(), click=ApiError("Сервер недоступний"))
+    tap(ctx, page, 0.3, 0.3)
+    assert "Сервер недоступний" in texts(page) and rings(page) == []
+
+
+def test_last_item_completes_the_game(monkeypatch):
+    almost = scene([COIN, FoundItem("c2", "coin", 0.7, 0.7, 0.013, 0.02, 5)])
+    ctx, page, clicks = open_page(monkeypatch, almost, click=hit(KEY, found_count=3))
+    tap(ctx, page, 0.2, 0.3)
+    assert "Вітаємо! Ви знайшли всі предмети" in texts(page)
+    tap(ctx, page, 0.9, 0.9)                           # після завершення дотики вже не надсилаються
+    assert len(clicks) == 1
