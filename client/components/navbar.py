@@ -5,6 +5,7 @@ from typing import Optional
 import flet as ft
 
 from components.balance import rail_header
+from state.auth_state import auth_state
 
 
 @dataclass(frozen=True)
@@ -24,11 +25,12 @@ GAME = NavItem("/game", "Гра", ft.Icons.MAP_OUTLINED, ft.Icons.MAP)
 SHOP = NavItem("/shop", "Магазин", ft.Icons.STOREFRONT_OUTLINED, ft.Icons.STOREFRONT)
 REWARDS = NavItem("/shop/my-rewards", "Мої призи", ft.Icons.CARD_GIFTCARD_OUTLINED, ft.Icons.CARD_GIFTCARD_OUTLINED)
 PROFILE = NavItem("/profile", "Профіль", ft.Icons.PERSON_OUTLINE, ft.Icons.PERSON)
+ADMIN = NavItem("/admin", "Адмін", ft.Icons.ADMIN_PANEL_SETTINGS_OUTLINED, ft.Icons.ADMIN_PANEL_SETTINGS)
 
 # Нижня панель на мобільному — 5 вкладок, як у макеті.
 MOBILE_TABS = [HOME, CONVERTER, NEWS, CRYPTO, MORE]
 # Маршрути, які на мобільному підсвічують вкладку «Інше».
-MORE_ROUTES = {"/more", "/game", "/shop", "/shop/my-rewards", "/profile"}
+MORE_ROUTES = {"/more", "/game", "/shop", "/shop/my-rewards", "/profile", "/admin"}
 # Бічна панель на десктопі — всі розділи одразу.
 DESKTOP_ITEMS = [HOME, CONVERTER, NEWS, CRYPTO, GAME, SHOP, REWARDS, PROFILE]
 
@@ -42,8 +44,13 @@ def mobile_index(route: str) -> int:
     return 0
 
 
+def desktop_items() -> list[NavItem]:
+    """Розділи бічної панелі; «Адмін» - лише для адміністраторів."""
+    return DESKTOP_ITEMS + [ADMIN] if auth_state.is_admin else DESKTOP_ITEMS
+
+
 def desktop_index(route: str) -> Optional[int]:
-    for i, item in enumerate(DESKTOP_ITEMS):
+    for i, item in enumerate(desktop_items()):
         if item.route == route:
             return i
     return None
@@ -64,8 +71,10 @@ def build_navigation_bar(ctx, route: str) -> ft.NavigationBar:
 
 
 def build_navigation_rail(ctx, route: str) -> ft.NavigationRail:
+    items = desktop_items()
+
     async def on_change(e: ft.Event[ft.NavigationRail]) -> None:
-        await ctx.go(DESKTOP_ITEMS[e.control.selected_index].route)
+        await ctx.go(items[e.control.selected_index].route)
 
     async def on_logout(e: ft.Event[ft.IconButton]) -> None:
         await ctx.logout()
@@ -78,7 +87,7 @@ def build_navigation_rail(ctx, route: str) -> ft.NavigationRail:
         on_change=on_change,
         destinations=[
             ft.NavigationRailDestination(icon=i.icon, selected_icon=i.selected_icon, label=i.label)
-            for i in DESKTOP_ITEMS
+            for i in items
         ],
         trailing=ft.IconButton(icon=ft.Icons.LOGOUT, tooltip="Вийти", on_click=on_logout),
     )

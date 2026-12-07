@@ -20,3 +20,7 @@ dist/
 .DS_Store
 .vs/
 *.db
+
+# Звіт покриття тестів (pytest --cov)
+.coverage
+htmlcov/

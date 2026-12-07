@@ -1,0 +1,11 @@
+# Новини - кожні 30 хв (ТЗ 6)
+[Unit]
+Description=FinPulse: update news every 30 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=30min
+Unit=finpulse-job@update_news_job.service
+
+[Install]
+WantedBy=timers.target

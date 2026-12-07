@@ -1,7 +1,7 @@
 """create scene_items and scene_finds tables
 
 Revision ID: a3f1c9d2b7e4
-Revises: 2f015af6708c
+Revises: a6d3c1f0b2e4
 Create Date: 2026-12-07 12:30:00.000000
 
 """
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision: str = 'a3f1c9d2b7e4'
-down_revision: Union[str, Sequence[str], None] = '2f015af6708c'
+down_revision: Union[str, Sequence[str], None] = 'a6d3c1f0b2e4'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

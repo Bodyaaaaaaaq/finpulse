@@ -1,0 +1,19 @@
+# Разовий запуск функції з app/jobs/rates_updater.py (GD-8).
+# Ім'я функції - після "@": finpulse-job@update_fast_rates.service, finpulse-job@update_metals.service ...
+# Запускають таймери finpulse-rates.timer, finpulse-news.timer, finpulse-metals.timer.
+[Unit]
+Description=FinPulse job: %i
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=finpulse
+WorkingDirectory=/opt/finpulse/server
+EnvironmentFile=/opt/finpulse/server/.env
+ExecStart=/opt/finpulse/server/.venv/bin/python -c "import logging, sys; logging.basicConfig(level=logging.INFO); from app.jobs import rates_updater; getattr(rates_updater, sys.argv[1])()" %i
+TimeoutStartSec=120
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true

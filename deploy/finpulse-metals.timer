@@ -1,0 +1,11 @@
+# Ціни металів - раз на годину (ТЗ 6: ліміт запитів, кешувати агресивно)
+[Unit]
+Description=FinPulse: update metal prices hourly
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=1h
+Unit=finpulse-job@update_metals.service
+
+[Install]
+WantedBy=timers.target
